@@ -1,0 +1,7 @@
+{
+  "name": "@zmall/tsconfig",
+  "private": true,
+  "files": [
+    "*.json"
+  ]
+}

@@ -1,0 +1,84 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("POSTGRES_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// S1 — Identity & Access
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String
+  passwordHash String       @map("password_hash")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  bodyProfile  BodyProfile?
+  store        Store?
+
+  @@map("users")
+}
+
+// S2 — Shopper Profile (Size Fingerprint)
+
+model BodyProfile {
+  id                    String   @id @default(cuid())
+  userId                String   @unique @map("user_id")
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  measurementsJson      Json     @map("measurements_json")
+  bodyShapeClass        String   @map("body_shape_class")
+  measurementConfidence Float    @map("measurement_confidence")
+  skinTone              Json?    @map("skin_tone")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  @@map("body_profiles")
+}
+
+// S3 — Store & Integration
+
+model Store {
+  id        String   @id @default(cuid())
+  ownerId   String   @unique @map("owner_id")
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  publicKey String   @unique @map("public_key")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  domains             StoreDomain[]
+  integrationSettings StoreIntegrationSettings?
+
+  @@map("stores")
+}
+
+model StoreDomain {
+  id        String   @id @default(cuid())
+  storeId   String   @map("store_id")
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  domain    String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([storeId, domain])
+  @@map("store_domains")
+}
+
+model StoreIntegrationSettings {
+  id            String   @id @default(cuid())
+  storeId       String   @unique @map("store_id")
+  store         Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  urlPattern    String?  @map("url_pattern")
+  titleSelector String?  @map("title_selector")
+  priceSelector String?  @map("price_selector")
+  sizeSelector  String?  @map("size_selector")
+  colorSelector String?  @map("color_selector")
+  theme         String   @default("auto")
+  placement     String   @default("pdp")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("store_integration_settings")
+}
