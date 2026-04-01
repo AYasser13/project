@@ -41,8 +41,8 @@ export async function setSessionCookie(token: string): Promise<void> {
   const jar = await cookies();
   jar.set(COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: false,
+    sameSite: "none",
     path: "/",
     maxAge: MAX_AGE_SECONDS,
   });

@@ -10,6 +10,7 @@ export type SignupRequest = z.infer<typeof SignupRequest>;
 export const LoginRequest = z.object({
   email: z.email("Invalid email address"),
   password: z.string().min(1, "Password is required"),
+  redirect: z.string().optional(),
 });
 export type LoginRequest = z.infer<typeof LoginRequest>;
 

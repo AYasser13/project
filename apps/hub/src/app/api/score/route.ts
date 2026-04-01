@@ -2,22 +2,25 @@ import { NextResponse } from "next/server";
 
 import { RawProductPayload } from "@zmall/shared";
 
-import { getCurrentUser } from "~/server/auth/session";
+import { getCurrentUserScore } from "~/server/auth/session";
 import { prisma } from "~/server/db/client";
 import { normalizeProduct } from "~/server/product-data/normalize";
 import { computeScore, type UserFingerprint } from "~/server/scoring/engine";
 
 export async function POST(request: Request) {
+  console.log("ghfg")
   const start = performance.now();
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(await request.text());
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
   const parsed = RawProductPayload.safeParse(body);
+  console.log("it should contain token" , body)
+
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0];
     return NextResponse.json(
@@ -34,7 +37,7 @@ export async function POST(request: Request) {
   // Load user fingerprint if authenticated (optional — widget may not have session)
   let fingerprint: UserFingerprint | null = null;
   try {
-    const user = await getCurrentUser();
+    const user = await getCurrentUserScore(raw.token);
     if (user) {
       const bp = await prisma.bodyProfile.findUnique({
         where: { userId: user.id },
@@ -52,6 +55,12 @@ export async function POST(request: Request) {
           },
         };
       }
+      // if the user is not login in
+    }else {
+      const res = NextResponse.json({ error: "You need to login" },{ status: 401 },);
+      res.headers.set("Access-Control-Allow-Origin", "*");
+      console.log("he is not authorized")
+      return res
     }
   } catch {
     // If auth or DB fails, proceed without fingerprint (safe fallback)
@@ -61,9 +70,20 @@ export async function POST(request: Request) {
   const result = computeScore(features, fingerprint);
 
   const elapsed = Math.round(performance.now() - start);
-
-  return NextResponse.json({
+  const res = NextResponse.json({
     ...result,
     response_time_ms: elapsed,
   });
+  res.headers.set("Access-Control-Allow-Origin", "*");
+  return res
+}
+
+export async function OPTIONS() {
+  const res = new NextResponse(null, { status: 204 });
+
+  res.headers.set("Access-Control-Allow-Origin", "*");
+  res.headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.headers.set("Access-Control-Allow-Headers", "Content-Type");
+
+  return res;
 }
