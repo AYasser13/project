@@ -14,7 +14,19 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   if (!token) return null;
 
   const payload = await verifyToken(token);
-  if (!payload) return null;
+  if (!payload) return null; 
+
+  const user = await prisma.user.findUnique({
+    where: { id: payload.sub },
+    select: { id: true, email: true, name: true, createdAt: true },
+  });
+
+  return user;
+}
+export async function getCurrentUserScore(token : string): Promise<SessionUser | null> {
+ 
+  const payload = await verifyToken(token);
+  if (!payload) return null; 
 
   const user = await prisma.user.findUnique({
     where: { id: payload.sub },

@@ -13,7 +13,8 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirect = searchParams.get("redirect") ?? "/profile";
-
+  const redirect_url = searchParams.get("redirect_url");
+  console.log("from front" , redirect_url)
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -30,16 +31,19 @@ function LoginForm() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password , redirect : redirect_url ? redirect_url : "" }),
       });
-
+      
       const data = (await res.json()) as { error?: string };
 
       if (!res.ok) {
         setError(data.error ?? "Login failed");
         return;
       }
-
+      if (redirect_url) {
+        window.location.href=redirect_url
+        return
+      }
       router.push(redirect);
       router.refresh();
     } catch {

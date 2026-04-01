@@ -18,6 +18,7 @@ export const RawProductPayload = z.object({
   description_text: z.string().nullable(),
   size_chart_raw: z.string().nullable(),
   images: z.array(z.string()).nullable(),
+  token : z.string(),
 });
 export type RawProductPayload = z.infer<typeof RawProductPayload>;
 

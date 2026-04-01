@@ -22,9 +22,7 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-
-  const { email, password } = parsed.data;
-
+  const { email, password , redirect} = parsed.data;
   const user = await prisma.user.findUnique({
     where: { email },
     select: {
@@ -53,13 +51,23 @@ export async function POST(request: Request) {
 
   const token = await signToken({ sub: user.id, email: user.email });
   await setSessionCookie(token);
-
-  return NextResponse.json({
+  const res = NextResponse.json({
     user: {
       id: user.id,
       email: user.email,
       name: user.name,
       createdAt: user.createdAt.toISOString(),
-    },
-  });
+      token : token
+    }
+  })
+  res.headers.set("Access-Control-Allow-Origin", "*");
+
+  return res
+}
+export async function OPTIONS() {
+  const res = NextResponse.json({});
+  res.headers.set("Access-Control-Allow-Origin", "*");
+  res.headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+
+  return res;
 }

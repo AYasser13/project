@@ -13,6 +13,7 @@
  *   - Total flow must target <= 2 s
  */
 
+
 import type { ScoreResponse } from "@zmall/shared";
 
 import { fetchScore } from "../api/score";
@@ -46,6 +47,7 @@ function readConfig(): SnippetConfig | null {
   if (!script) return null;
 
   const storeId = script.getAttribute("data-store-id");
+  console.log(storeId)
   const publicKey = script.getAttribute("data-public-key");
 
   if (!storeId || !publicKey) return null;
