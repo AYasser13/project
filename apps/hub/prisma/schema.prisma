@@ -19,6 +19,10 @@ model User {
   bodyProfile  BodyProfile?
   store        Store?
 
+  userEvents      UserEvent[]
+  savedItems      SavedItem[]
+  purchaseRecords PurchaseRecord[]
+
   @@map("users")
 }
 
@@ -41,13 +45,17 @@ model BodyProfile {
 // S3 — Store & Integration
 
 model Store {
-  id        String   @id @default(cuid())
-  ownerId   String   @unique @map("owner_id")
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  name      String
-  publicKey String   @unique @map("public_key")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id                 String   @id @default(cuid())
+  ownerId            String   @unique @map("owner_id")
+  owner              User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name               String
+  publicKey          String   @unique @map("public_key")
+  plan               String   @default("FREE") @map("plan")
+  subscriptionStatus String   @default("ACTIVE") @map("subscription_status")
+  planStartedAt      DateTime @default(now()) @map("plan_started_at")
+  planUpdatedAt      DateTime @default(now()) @map("plan_updated_at")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
 
   domains             StoreDomain[]
   integrationSettings StoreIntegrationSettings?
@@ -81,4 +89,143 @@ model StoreIntegrationSettings {
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   @@map("store_integration_settings")
+}
+
+// User Data — Behavior Tracking, Saved Items, Purchases
+
+model UserEvent {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventType  String   @map("event_type")
+  productUrl String   @map("product_url")
+  domain     String
+  storeId    String?  @map("store_id")
+  productId  String?  @map("product_id")
+  title      String?
+  brand      String?
+  price      Float?
+  currency   String?
+  category   String?
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([userId, eventType])
+  @@index([userId, productUrl])
+  @@map("user_events")
+}
+
+model SavedItem {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productUrl String   @map("product_url")
+  domain     String
+  storeId    String?  @map("store_id")
+  productId  String?  @map("product_id")
+  title      String?
+  brand      String?
+  price      Float?
+  currency   String?
+  imageUrl   String?  @map("image_url")
+  category   String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, productUrl])
+  @@index([userId, createdAt])
+  @@map("saved_items")
+}
+
+model PurchaseRecord {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productUrl   String   @map("product_url")
+  domain       String
+  storeId      String?  @map("store_id")
+  productId    String?  @map("product_id")
+  title        String?
+  brand        String?
+  price        Float?
+  currency     String?
+  selectedSize String?  @map("selected_size")
+  fitResult    String?  @map("fit_result")
+  purchased    Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([userId, purchased])
+  @@map("purchase_records")
+}
+
+// S7 — Store Telemetry & Feedback
+
+model StoreEvent {
+  id         String   @id @default(cuid())
+  storeId    String   @map("store_id")
+  eventType  String   @map("event_type")
+  productUrl String   @map("product_url")
+  domain     String
+  productId  String?  @map("product_id")
+  title      String?
+  brand      String?
+  category   String?
+  finalScore Int?     @map("final_score")
+  fitScore   Int?     @map("fit_score")
+  riskScore  Int?     @map("risk_score")
+  matchScore Int?     @map("match_score")
+  latencyMs  Int?     @map("latency_ms")
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([storeId, createdAt])
+  @@index([storeId, eventType])
+  @@index([storeId, productUrl])
+  @@map("store_events")
+}
+
+model StoreFeedback {
+  id              String   @id @default(cuid())
+  storeId         String   @map("store_id")
+  productUrl      String   @map("product_url")
+  domain          String
+  productId       String?  @map("product_id")
+  title           String?
+  scoreHelpful    Boolean? @map("score_helpful")
+  fitResult       String?  @map("fit_result")
+  selectedSize    String?  @map("selected_size")
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([storeId, createdAt])
+  @@map("store_feedbacks")
+}
+
+// Admin — Platform Administration
+
+model Admin {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String
+  passwordHash String     @map("password_hash")
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  auditLogs    AuditLog[]
+
+  @@map("admins")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  adminId    String   @map("admin_id")
+  admin      Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  action     String
+  targetType String   @map("target_type")
+  targetId   String   @map("target_id")
+  details    String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("audit_logs")
 }

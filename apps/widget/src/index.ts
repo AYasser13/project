@@ -11,6 +11,9 @@ export { WIDGET_CSS } from "./renderer/styles";
 // API
 export { createApiClient } from "./api/client";
 export { fetchScore } from "./api/score";
+export { emitEvent } from "./api/events";
+export { checkSaved, saveItem, unsaveItem } from "./api/saved";
+export { emitStoreEvent, emitFeedback } from "./api/telemetry";
 
 // Extraction
 export { extractProduct } from "./extractors/product";

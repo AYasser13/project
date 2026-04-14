@@ -27,6 +27,10 @@
 | `apps/hub/src/app/api/store/domains/route.ts` | POST /api/store/domains — replace allowed domains list |
 | `apps/hub/src/app/api/store/integration-settings/route.ts` | POST /api/store/integration-settings — upsert selectors, theme, placement |
 | `apps/hub/src/app/api/score/route.ts` | POST /api/score — Zod-validate RawProductPayload, normalize (S4), score (S5), return ScoreResponse |
+| `apps/hub/src/app/api/profile/events/route.ts` | POST /api/profile/events — record user behavior event (view, click, save, purchase) |
+| `apps/hub/src/app/api/profile/saved/route.ts` | GET/POST/DELETE /api/profile/saved — list, save, unsave, check saved items |
+| `apps/hub/src/app/api/profile/purchases/route.ts` | GET/POST /api/profile/purchases — purchase history + record purchase |
+| `apps/hub/src/app/api/profile/activity/route.ts` | GET /api/profile/activity — recent activity feed + behavior summary |
 | `apps/hub/src/server/auth/jwt.ts` | JWT sign/verify (jose), HttpOnly cookie helpers |
 | `apps/hub/src/server/auth/password.ts` | bcrypt hash/compare (bcryptjs, 12 rounds) |
 | `apps/hub/src/server/auth/session.ts` | `getCurrentUser()` — cookie → JWT → DB lookup |
@@ -35,6 +39,17 @@
 | `apps/hub/src/server/store/keys.ts` | `generatePublicKey()` — crypto.randomBytes-based `pk_live_*` |
 | `apps/hub/src/server/product-data/normalize.ts` | S4 normalizer: `normalizeProduct()` — category mapping, size ordering, fit keywords, material tags |
 | `apps/hub/src/server/scoring/engine.ts` | S5 scoring engine: `computeScore()` — fit/risk/match/final scores, size recommendation, explanations |
+| `apps/hub/src/server/user-data/queries.ts` | User data queries: getSavedItems, getRecentActivity, getPurchaseHistory, getBehaviorSummary, isItemSaved |
+| `apps/hub/src/server/telemetry/queries.ts` | Store analytics: getStoreAnalytics() — impressions, clicks, scores, latency, distribution, risk products, feedback |
+| `apps/hub/src/app/api/events/route.ts` | POST /api/events — record store-scoped telemetry event (impression, click, score, latency) |
+| `apps/hub/src/app/api/feedback/route.ts` | POST /api/feedback — record shopper feedback (score_helpful, fit_result) |
+| `apps/hub/src/app/api/analytics/summary/route.ts` | GET /api/analytics/summary — aggregated store analytics (owner-scoped, PRO-gated) |
+| `apps/hub/src/app/api/admin/login/route.ts` | POST /api/admin/login — admin auth, bcrypt verify, JWT cookie, 503 if no admins |
+| `apps/hub/src/app/api/admin/init/route.ts` | POST /api/admin/init — bootstrap default admin (admin@gmail.com / admin) |
+| `apps/hub/src/app/api/admin/admins/route.ts` | GET/POST/PATCH/DELETE /api/admin/admins — full admin CRUD (list, add, update, delete) |
+| `apps/hub/src/app/api/admin/stores/[id]/plan/route.ts` | PATCH /api/admin/stores/[id]/plan — toggle FREE ↔ PRO (admin-only, audit-logged) |
+| `apps/hub/src/app/api/admin/stores/[id]/status/route.ts` | PATCH /api/admin/stores/[id]/status — set ACTIVE / PAUSED / CANCELED (admin-only) |
+| `apps/hub/src/server/plan/plan.service.ts` | Plan enforcement: getStoreByPublicKey, isStoreActive, storeHasFeature, planRestrictedResponse |
 | `apps/hub/src/middleware.ts` | Next.js middleware protecting /onboarding/camera, /profile, /store/signup, /store/dashboard/** |
 | `apps/hub/src/env.ts` | Zod-validated env vars (POSTGRES_URL, AUTH_SECRET) |
 
@@ -42,12 +57,11 @@
 
 | Path | Future subsystem |
 |---|---|
-| `apps/hub/src/server/telemetry/` | S7 — Events + feedback + analytics API |
 | `apps/hub/src/server/security/` | S8 — CORS, rate limiting, domain allowlist |
 
 ### Summary
 
-11 of 14 SYSTEM_SPEC endpoints are implemented. Auth (S1), profile (S2), store (S3), scoring (S5), and product normalization (S4) are complete. Telemetry (S7) and security middleware (S8) are not yet implemented.
+16+ endpoints implemented. Auth (S1), profile (S2), store (S3), scoring (S5), product normalization (S4), telemetry (S7), admin (ADMIN-1), and business model (BUSINESS-MODEL) are complete. Security middleware (S8 — CORS, rate limiting) is not yet implemented.
 
 ---
 
@@ -117,6 +131,9 @@ All 12 mandatory pages are implemented. Auth pages include a Shopper/Store Owner
 | `apps/widget/src/index.ts` | Package entry: exports all modules and types |
 | `apps/widget/src/api/client.ts` | `createApiClient()` — generic score fetcher, 8s timeout, discriminated ScoreResult |
 | `apps/widget/src/api/score.ts` | `fetchScore()` — focused 2s-timeout fetcher for loader, returns ScoreResponse or null |
+| `apps/widget/src/api/events.ts` | `emitEvent()` — fire-and-forget user behavior event emitter (view, click, save) |
+| `apps/widget/src/api/saved.ts` | `checkSaved()`, `saveItem()`, `unsaveItem()` — saved items API client |
+| `apps/widget/src/api/telemetry.ts` | `emitStoreEvent()`, `emitFeedback()` — store-scoped telemetry + feedback emitters |
 | `apps/widget/src/extractors/product.ts` | `extractProduct()` — JSON-LD Product → Open Graph → DOM selectors → minimal fallback |
 | `apps/widget/src/loader/detect.ts` | `isProductPage()` — URL patterns, JSON-LD, og:type, product meta signals |
 | `apps/widget/src/loader/loader.ts` | Self-bootstrapping entry: reads data-* from script tag, detects PDP, extracts, scores, renders |
@@ -188,7 +205,7 @@ Product extraction is fully implemented across two layers. The widget (client-si
 
 | Path | Responsibility |
 |---|---|
-| `apps/hub/prisma/schema.prisma` | Defines User, BodyProfile, Store, StoreDomain, StoreIntegrationSettings models |
+| `apps/hub/prisma/schema.prisma` | Defines User, BodyProfile, Store, StoreDomain, StoreIntegrationSettings, Admin, AuditLog, UserEvent, SavedItem, PurchaseRecord, StoreEvent, StoreFeedback models |
 | `apps/hub/src/server/db/client.ts` | Prisma client singleton with global dev cache |
 | `apps/hub/src/server/db/errors.ts` | `isTableMissing()` — P2021/P2022 detection, safe 503 response |
 | `apps/hub/src/env.ts` | Validates POSTGRES_URL and AUTH_SECRET via Zod |
@@ -198,23 +215,22 @@ Product extraction is fully implemented across two layers. The widget (client-si
 
 | Model | Table | Relations |
 |---|---|---|
-| `User` | `users` | → BodyProfile (1:1), → Store (1:1) |
+| `User` | `users` | → BodyProfile (1:1), → Store (1:1), → UserEvent[], → SavedItem[], → PurchaseRecord[] |
 | `BodyProfile` | `body_profiles` | ← User (FK userId) |
-| `Store` | `stores` | ← User (FK ownerId), → StoreDomain[], → StoreIntegrationSettings (1:1) |
+| `Store` | `stores` | ← User (FK ownerId), → StoreDomain[], → StoreIntegrationSettings (1:1); includes plan (FREE/PRO), subscriptionStatus (ACTIVE/PAUSED/CANCELED), planStartedAt, planUpdatedAt |
 | `StoreDomain` | `store_domains` | ← Store (FK storeId), unique(storeId, domain) |
 | `StoreIntegrationSettings` | `store_integration_settings` | ← Store (FK storeId, unique) |
-
-### Not yet implemented
-
-| Future model | Subsystem |
-|---|---|
-| Interaction (scores/purchases) | S7 |
-| Event (telemetry) | S7 |
-| Feedback | S7 |
+| `Admin` | `admins` | → AuditLog[]; email (unique), passwordHash, isActive |
+| `AuditLog` | `audit_logs` | ← Admin (FK adminId); action, targetType, targetId, details |
+| `UserEvent` | `user_events` | ← User (FK userId); eventType, productUrl, domain, metadata (JSON), indexed |
+| `SavedItem` | `saved_items` | ← User (FK userId); productUrl (unique per user), domain, product metadata, imageUrl |
+| `PurchaseRecord` | `purchase_records` | ← User (FK userId); productUrl, selectedSize, fitResult, purchased boolean |
+| `StoreEvent` | `store_events` | Store-scoped telemetry: storeId, eventType (impression/click/score/latency), scores, latencyMs, indexed |
+| `StoreFeedback` | `store_feedbacks` | Store-scoped feedback: storeId, productUrl, scoreHelpful, fitResult, selectedSize, notes |
 
 ### Summary
 
-PostgreSQL via Prisma with 5 models covering auth (User), sizing (BodyProfile), and store management (Store, StoreDomain, StoreIntegrationSettings). No formal migrations yet (using `prisma db push`). No seed file.
+PostgreSQL via Prisma with 12 models covering auth (User), sizing (BodyProfile), store management (Store, StoreDomain, StoreIntegrationSettings), admin (Admin, AuditLog), user data (UserEvent, SavedItem, PurchaseRecord), and store telemetry (StoreEvent, StoreFeedback). No formal migrations yet (using `prisma db push`). No seed file.
 
 ---
 
@@ -233,18 +249,14 @@ PostgreSQL via Prisma with 5 models covering auth (User), sizing (BodyProfile), 
 | `packages/shared/src/contracts/profile.ts` | PoseMeasurements, SkinTone, BodyShapeClass, MeasurementsPayload, ProfileMeResponse |
 | `packages/shared/src/contracts/score.ts` | RawProductPayload, FitKeyword, MaterialTag, ProductFeatures, ScoreResponse |
 | `packages/shared/src/contracts/store.ts` | CreateStoreRequest, DomainsRequest, IntegrationSettingsRequest, StoreDomainResponse, IntegrationSettingsResponse, StoreResponse |
-
-### Not yet implemented
-
-| Future contract | Subsystem |
-|---|---|
-| EventPayload | S7 |
-| FeedbackPayload | S7 |
-| AnalyticsSummary | S7 |
+| `packages/shared/src/contracts/admin.ts` | AdminLoginRequest, SubscriptionStatus, UpdateSubscriptionRequest, AddAdminRequest, UpdateAdminRequest, AdminDashboardStats, AdminUserRow, AdminStoreRow, AuditLogEntry |
+| `packages/shared/src/contracts/user-data.ts` | UserEventType, RecordEventRequest, SaveItemRequest, UnsaveItemRequest, RecordPurchaseRequest, SavedItemResponse, ActivityEntry, PurchaseEntry, BehaviorSummary, CheckSavedResponse |
+| `packages/shared/src/contracts/analytics.ts` | StoreEventRequest, StoreFeedbackRequest, StoreAnalyticsSummary, DailyImpressions, ScoreBucket, HighRiskProduct, FeedbackSummary |
+| `packages/shared/src/contracts/plans.ts` | PlanType (FREE/PRO), PlanSubscriptionStatus (ACTIVE/PAUSED/CANCELED), PlanFeature, PLAN_FEATURES matrix, hasFeature() helper, UpdateStorePlanRequest, UpdateStoreStatusRequest, StorePlanInfo, PlanRestrictedError |
 
 ### Summary
 
-All active API input/output schemas are Zod v4, shared between Hub and Widget. Four contract files cover auth, profile, scoring, and store. Event/feedback contracts for S7 are not yet defined.
+All active API input/output schemas are Zod v4, shared between Hub and Widget. Eight contract files cover auth, profile, scoring, store, admin, user-data, analytics, and plans.
 
 ---
 

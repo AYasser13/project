@@ -15,7 +15,10 @@
 
 import type { ScoreResponse } from "@zmall/shared";
 
+import { emitEvent } from "../api/events";
+import { checkSaved, saveItem, unsaveItem } from "../api/saved";
 import { fetchScore } from "../api/score";
+import { emitStoreEvent, emitFeedback } from "../api/telemetry";
 import { extractProduct } from "../extractors/product";
 import { createWidgetMount, type WidgetHandle } from "../renderer/mount";
 import {
@@ -155,9 +158,13 @@ function findInsertionPoint(script: Element | null): Element | null {
 // Score → template decision
 // ---------------------------------------------------------------------------
 
+interface ScoreWithPlan extends ScoreResponse {
+  store_plan?: string;
+}
+
 function renderResult(
   handle: WidgetHandle,
-  score: ScoreResponse | null,
+  score: ScoreWithPlan | null,
   hubUrl: string,
 ): void {
   if (!score) {
@@ -179,6 +186,8 @@ function renderResult(
     return;
   }
 
+  const showBranding = score.store_plan !== "PRO";
+
   const highRiskNoSize =
     score.recommended_size === null && score.risk_score >= 60;
 
@@ -195,9 +204,9 @@ function renderResult(
   if (highRiskNoSize) {
     const redirect = encodeURIComponent(window.location.href);
     const ctaHref = `${hubUrl}/auth/login?redirect=${redirect}`;
-    handle.update(buildWidgetHTML(data, ctaHref));
+    handle.update(buildWidgetHTML(data, ctaHref, showBranding));
   } else {
-    handle.update(buildWidgetHTML(data));
+    handle.update(buildWidgetHTML(data, undefined, showBranding));
   }
 }
 
@@ -225,8 +234,179 @@ async function main(): Promise<void> {
   );
 
   const payload = extractProduct(config.storeId);
-  const score = await fetchScore(config.hubUrl, payload);
+
+  emitEvent(config.hubUrl, {
+    event_type: "view",
+    product_url: payload.product_url,
+    domain: payload.domain,
+    store_id: payload.store_id,
+    product_id: payload.product_id,
+    title: payload.title,
+    brand: payload.brand,
+    price: payload.price,
+    currency: payload.currency,
+    category: payload.category,
+  });
+
+  emitStoreEvent(config.hubUrl, {
+    event_type: "impression",
+    store_id: config.storeId,
+    product_url: payload.product_url,
+    domain: payload.domain,
+    product_id: payload.product_id,
+    title: payload.title,
+    brand: payload.brand,
+    category: payload.category,
+  });
+
+  const t0 = Date.now();
+  const score = (await fetchScore(config.hubUrl, payload)) as ScoreWithPlan | null;
+  const latencyMs = Date.now() - t0;
+
+  emitStoreEvent(config.hubUrl, {
+    event_type: "latency",
+    store_id: config.storeId,
+    product_url: payload.product_url,
+    domain: payload.domain,
+    latency_ms: latencyMs,
+  });
+
+  if (score) {
+    emitStoreEvent(config.hubUrl, {
+      event_type: "score",
+      store_id: config.storeId,
+      product_url: payload.product_url,
+      domain: payload.domain,
+      product_id: payload.product_id,
+      title: payload.title,
+      brand: payload.brand,
+      category: payload.category,
+      final_score: score.final_score,
+      fit_score: score.fit_score,
+      risk_score: score.risk_score,
+      match_score: score.match_score,
+    });
+  }
+
   renderResult(handle, score, config.hubUrl);
+
+  wireSaveButton(handle, config.hubUrl, payload);
+
+  wireClickTracking(handle, config.hubUrl, payload);
+
+  wireFeedbackButton(handle, config.hubUrl, config.storeId, payload);
+}
+
+function wireSaveButton(
+  handle: WidgetHandle,
+  hubUrl: string,
+  payload: { product_url: string; domain: string; store_id: string; product_id: string | null; title: string | null; brand: string | null; price: number | null; currency: string | null; category: string | null; images: string[] | null },
+): void {
+  try {
+    const shadow = handle.shadow;
+    const btn = shadow.querySelector<HTMLButtonElement>("[data-zm-action='save']");
+    if (!btn) return;
+
+    void checkSaved(hubUrl, payload.product_url).then((saved) => {
+      if (saved) {
+        btn.setAttribute("data-zm-saved", "true");
+        btn.textContent = "\u2665 Saved";
+      }
+    });
+
+    btn.addEventListener("click", () => {
+      const isSaved = btn.getAttribute("data-zm-saved") === "true";
+
+      if (isSaved) {
+        btn.setAttribute("data-zm-saved", "false");
+        btn.textContent = "\u2661 Save";
+        void unsaveItem(hubUrl, payload.product_url);
+        emitEvent(hubUrl, {
+          event_type: "unsave",
+          product_url: payload.product_url,
+          domain: payload.domain,
+          store_id: payload.store_id,
+        });
+      } else {
+        btn.setAttribute("data-zm-saved", "true");
+        btn.textContent = "\u2665 Saved";
+        void saveItem(hubUrl, {
+          product_url: payload.product_url,
+          domain: payload.domain,
+          store_id: payload.store_id,
+          product_id: payload.product_id,
+          title: payload.title,
+          brand: payload.brand,
+          price: payload.price,
+          currency: payload.currency,
+          image_url: payload.images?.[0] ?? null,
+          category: payload.category,
+        });
+        emitEvent(hubUrl, {
+          event_type: "save",
+          product_url: payload.product_url,
+          domain: payload.domain,
+          store_id: payload.store_id,
+        });
+      }
+    });
+  } catch {
+    /* silent */
+  }
+}
+
+function wireClickTracking(
+  handle: WidgetHandle,
+  hubUrl: string,
+  payload: { product_url: string; domain: string; store_id: string },
+): void {
+  try {
+    const shadow = handle.shadow;
+    shadow.addEventListener("click", () => {
+      emitEvent(hubUrl, {
+        event_type: "click",
+        product_url: payload.product_url,
+        domain: payload.domain,
+        store_id: payload.store_id,
+      });
+      emitStoreEvent(hubUrl, {
+        event_type: "click",
+        store_id: payload.store_id,
+        product_url: payload.product_url,
+        domain: payload.domain,
+      });
+    }, { once: true });
+  } catch {
+    /* silent */
+  }
+}
+
+function wireFeedbackButton(
+  handle: WidgetHandle,
+  hubUrl: string,
+  storeId: string,
+  payload: { product_url: string; domain: string; product_id: string | null; title: string | null },
+): void {
+  try {
+    const shadow = handle.shadow;
+    const btn = shadow.querySelector<HTMLButtonElement>("[data-zm-action='feedback']");
+    if (!btn) return;
+
+    btn.addEventListener("click", () => {
+      emitFeedback(hubUrl, {
+        store_id: storeId,
+        product_url: payload.product_url,
+        domain: payload.domain,
+        product_id: payload.product_id,
+        title: payload.title,
+        score_helpful: true,
+      });
+      btn.textContent = "Thanks!";
+      btn.disabled = true;
+    });
+  } catch {
+    /* silent */
+  }
 }
 
 // Wrap everything — widget must never crash the store page
