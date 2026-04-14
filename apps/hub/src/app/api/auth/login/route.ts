@@ -9,7 +9,7 @@ import { prisma } from "~/server/db/client";
 export async function POST(request: Request) {
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(await request.text());
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
