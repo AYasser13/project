@@ -28,6 +28,7 @@ export async function POST() {
         email: "admin@gmail.com",
         name: "Admin",
         passwordHash,
+        isActive:true,
       },
       select: { id: true, email: true, name: true },
     });

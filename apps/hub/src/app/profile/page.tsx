@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Badge } from "@zmall/ui/badge";
 import { Button } from "@zmall/ui/button";
+import { DeleteAccountButton } from "./_component/deleteButton"
 import { Card, CardContent, CardHeader, CardTitle } from "@zmall/ui/card";
 
 import { SiteFooter } from "~/app/_components/site-footer";
@@ -42,6 +43,7 @@ const SHAPE_LABELS: Record<string, string> = {
 
 export default async function ProfilePage() {
   const user = await getCurrentUser();
+  console.log(user)
   if (!user) return null;
 
   const [bodyProfile, savedResult, activityList, purchaseResult, summary] =
@@ -324,9 +326,7 @@ export default async function ProfilePage() {
               undone.
             </p>
             <div className="mt-4">
-              <Button variant="destructive" size="sm">
-                Delete Account
-              </Button>
+              <DeleteAccountButton />
             </div>
           </CardContent>
         </Card>
