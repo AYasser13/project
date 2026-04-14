@@ -151,6 +151,20 @@ export const WIDGET_CSS = `
   background: var(--zm-bg);
 }
 
+/* Save button */
+.zm-btn-save {
+  background: transparent;
+  color: var(--zm-accent);
+  border: 1px solid var(--zm-accent);
+}
+.zm-btn-save:hover {
+  background: rgba(184,107,61,0.08);
+}
+.zm-btn-save[data-zm-saved="true"] {
+  background: var(--zm-accent);
+  color: #FFFFFF;
+}
+
 /* Size recommendation */
 .zm-size-rec {
   padding: 10px 16px;
@@ -203,5 +217,22 @@ export const WIDGET_CSS = `
 .zm-error .zm-btn {
   display: inline-block;
   text-decoration: none;
+}
+
+/* Branding (FREE plan) */
+.zm-branding {
+  text-align: center;
+  padding: 6px 16px 8px;
+  font-size: 10px;
+  color: var(--zm-muted);
+  border-top: 1px solid var(--zm-border);
+}
+.zm-branding a {
+  color: var(--zm-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+.zm-branding a:hover {
+  text-decoration: underline;
 }
 `;

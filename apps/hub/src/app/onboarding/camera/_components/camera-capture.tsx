@@ -58,6 +58,13 @@ export function CameraCapture() {
   const [captured, setCaptured] = useState<CapturedData | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  // Auto-capture: track consecutive high-confidence frames
+  const AUTO_CAPTURE_THRESHOLD = 0.7;
+  const AUTO_CAPTURE_DURATION_MS = 5000;
+  const stableStartRef = useRef<number | null>(null);
+  const [autoProgress, setAutoProgress] = useState(0);
+  const autoCapturedRef = useRef(false);
+
   // Cleanup on unmount: stop camera, close landmarker, cancel RAF
   useEffect(() => {
     return () => {
@@ -87,9 +94,12 @@ export function CameraCapture() {
   function startDetectionLoop() {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = 0;
+    stableStartRef.current = null;
+    setAutoProgress(0);
+    autoCapturedRef.current = false;
 
     let lastTs = -1;
-    function detect() {
+    const detect = () => {
       const v = videoRef.current;
       const c = canvasRef.current;
       const lm = landmarkerRef.current;
@@ -120,17 +130,57 @@ export function CameraCapture() {
           if (m.confidence >= 0.4) {
             skinEstimatorRef.current.sample(v, lms);
           }
+
+          // Auto-capture: track consecutive high-confidence detections
+          if (m.confidence >= AUTO_CAPTURE_THRESHOLD && !autoCapturedRef.current) {
+            if (stableStartRef.current === null) {
+              stableStartRef.current = now;
+            }
+            const elapsed = now - stableStartRef.current;
+            const pct = Math.min(elapsed / AUTO_CAPTURE_DURATION_MS, 1);
+            setAutoProgress(pct);
+
+            if (elapsed >= AUTO_CAPTURE_DURATION_MS) {
+              autoCapturedRef.current = true;
+              triggerAutoCapture();
+              return;
+            }
+          } else if (m.confidence < AUTO_CAPTURE_THRESHOLD) {
+            stableStartRef.current = null;
+            setAutoProgress(0);
+          }
         } else {
           ctx.clearRect(0, 0, c.width, c.height);
           lastLandmarksRef.current = null;
           setConfidence(0);
+          stableStartRef.current = null;
+          setAutoProgress(0);
         }
       }
 
       rafRef.current = requestAnimationFrame(detect);
-    }
+    };
 
     detect();
+  }
+
+  function triggerAutoCapture() {
+    const landmarks = lastLandmarksRef.current;
+    if (!landmarks || landmarks.length < 33) return;
+
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = 0;
+
+    const m = deriveMeasurements(landmarks);
+    const skinTone = skinEstimatorRef.current.getResult();
+
+    setCaptured({
+      ratios: m.ratios,
+      bodyShape: m.bodyShape,
+      confidence: m.confidence,
+      skinTone,
+    });
+    setState("review");
   }
 
   // --- Dev-only camera test (no MediaPipe) ---
@@ -274,6 +324,9 @@ export function CameraCapture() {
     setCaptured(null);
     setSaveError(null);
     skinEstimatorRef.current.reset();
+    stableStartRef.current = null;
+    setAutoProgress(0);
+    autoCapturedRef.current = false;
     if (!landmarkerRef.current) return;
     setState("streaming");
     startDetectionLoop();
@@ -406,7 +459,7 @@ export function CameraCapture() {
           </div>
         )}
 
-        {/* Streaming: confidence bar */}
+        {/* Streaming: confidence bar + auto-capture progress */}
         {state === "streaming" && (
           <div className="absolute bottom-4 left-4 right-4">
             <div className="rounded-lg bg-white/90 px-3 py-2 backdrop-blur-sm">
@@ -424,6 +477,24 @@ export function CameraCapture() {
                   style={{ width: `${confidence * 100}%` }}
                 />
               </div>
+              {autoProgress > 0 && (
+                <div className="mt-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-emerald-700">
+                      Auto-capture in {Math.max(0, Math.ceil(5 - autoProgress * 5))}s
+                    </span>
+                    <span className="text-emerald-600">
+                      {Math.round(autoProgress * 100)}%
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 rounded-full bg-emerald-100">
+                    <div
+                      className="h-full rounded-full bg-emerald-500 transition-all duration-200"
+                      style={{ width: `${autoProgress * 100}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

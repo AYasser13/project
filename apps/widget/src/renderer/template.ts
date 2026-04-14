@@ -23,7 +23,7 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function buildWidgetHTML(data: WidgetData, ctaHref?: string): string {
+export function buildWidgetHTML(data: WidgetData, ctaHref?: string, showBranding = true): string {
   const tiles = [
     { label: "Fit Score", value: data.fitScore, color: scoreColor(data.fitScore) },
     { label: "Risk", value: data.riskScore, color: scoreColor(data.riskScore, true) },
@@ -53,6 +53,12 @@ export function buildWidgetHTML(data: WidgetData, ctaHref?: string): string {
     ? `<a class="zm-btn zm-btn-primary" href="${escapeHtml(ctaHref)}" target="_blank" rel="noopener">Get your size match</a>`
     : `<button class="zm-btn zm-btn-primary" data-zm-action="sizing">Complete Sizing</button>`;
 
+  const saveBtn = `<button class="zm-btn zm-btn-save" data-zm-action="save" data-zm-saved="false">\u2661 Save</button>`;
+
+  const brandingHTML = showBranding
+    ? `<div class="zm-branding">Powered by <a href="https://z-mall.com" target="_blank" rel="noopener">Z-Mall</a></div>`
+    : "";
+
   return `
 <div class="zm-widget">
   <div class="zm-header">
@@ -66,10 +72,11 @@ export function buildWidgetHTML(data: WidgetData, ctaHref?: string): string {
   <div class="zm-explanations"><ul>${explanationsHTML}</ul></div>
   ${sizeRec}
   <div class="zm-actions">
-    <button class="zm-btn zm-btn-ghost" data-zm-action="why">Why?</button>
+    ${saveBtn}
     <button class="zm-btn zm-btn-ghost" data-zm-action="feedback">Feedback</button>
     ${primaryBtn}
   </div>
+  ${brandingHTML}
 </div>`;
 }
 

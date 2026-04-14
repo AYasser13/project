@@ -4,6 +4,11 @@ import { RawProductPayload } from "@zmall/shared";
 
 import { getCurrentUserScore } from "~/server/auth/session";
 import { prisma } from "~/server/db/client";
+import {
+  getStoreByPublicKey,
+  isStoreActive,
+  serviceInactiveResponse,
+} from "~/server/plan/plan.service";
 import { normalizeProduct } from "~/server/product-data/normalize";
 import { computeScore, type UserFingerprint } from "~/server/scoring/engine";
 
@@ -30,6 +35,17 @@ export async function POST(request: Request) {
   }
 
   const raw = parsed.data;
+
+  if (raw.store_id) {
+    try {
+      const store = await getStoreByPublicKey(raw.store_id);
+      if (store && !isStoreActive(store)) {
+        return serviceInactiveResponse();
+      }
+    } catch {
+      /* proceed if lookup fails — graceful degradation */
+    }
+  }
 
   // S4: normalize
   const features = normalizeProduct(raw);
@@ -70,12 +86,24 @@ export async function POST(request: Request) {
   const result = computeScore(features, fingerprint);
 
   const elapsed = Math.round(performance.now() - start);
+
+  let storePlan = "FREE";
+  if (raw.store_id) {
+    try {
+      const store = await getStoreByPublicKey(raw.store_id);
+      if (store) storePlan = store.plan;
+    } catch {
+      /* fallback to FREE */
+    }
+  }
+
   const res = NextResponse.json({
-    ...result,
-    response_time_ms: elapsed,
-  });
-  res.headers.set("Access-Control-Allow-Origin", "*");
-  return res
+      ...result,
+      response_time_ms: elapsed,
+      store_plan: storePlan,});
+  
+    res.headers.set("Access-Control-Allow-Origin", "*");
+    return res
 }
 
 export async function OPTIONS() {
