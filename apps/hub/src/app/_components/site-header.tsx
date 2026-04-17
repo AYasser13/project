@@ -9,16 +9,22 @@ import { HeaderAuthMenu } from "./header-auth-menu";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
-  console.log(user)
+  let href = "";
+
+  if (!user) {
+    href = "/";
+  } else if (user.role == "Shopper") {
+    href = "/profile";
+  }
+
+  console.log(user?.role)
   return (
     <header className="sticky top-0 z-40 w-full border-b border-sand bg-ivory/80 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
         
-        
-        <Link href="/" className="flex items-center gap-2">
+        <Link href={href} className="flex items-center gap-2">
           <Logo size="sm" />
         </Link>
-
 
         {user ? (
           <HeaderAuthMenu userName={user.name} />

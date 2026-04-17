@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 import { cn } from "@zmall/ui";
 import { Logo } from "@zmall/ui/logo";
@@ -26,9 +27,12 @@ const navItems = [
   },
 ];
 
+
+
 export function DashboardLayout(props: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [storeName, setStoreName] = useState("Store");
+  const router = useRouter();
 
   useEffect(() => {
     void fetch("/api/store/me")
@@ -38,12 +42,20 @@ export function DashboardLayout(props: { children: React.ReactNode }) {
       });
   }, []);
 
+  async function handleLogout() {
+    
+
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/");
+    router.refresh();
+  }
+
   return (
     <div className="flex min-h-screen">
       {/* Sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
         <div className="flex h-16 items-center px-6">
-          <Link href="/">
+          <Link href="/store/dashboard">
             <Logo size="sm" className="text-beige" />
           </Link>
         </div>
@@ -69,7 +81,7 @@ export function DashboardLayout(props: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="border-t border-sidebar-border p-4">
+        <div className="border-t border-sidebar-border p-4 flex items-center justify-between pr-8">
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold text-white">
               {storeName.charAt(0).toUpperCase()}
@@ -79,7 +91,13 @@ export function DashboardLayout(props: { children: React.ReactNode }) {
                 {storeName}
               </span>
             </div>
+            
           </div>
+          <div className="flex flex-col">
+              <span className="text-sm font-medium hover:cursor-pointer text-red-700 hover:text-red-600 transition" onClick={handleLogout}>
+                Logout
+              </span>
+            </div>
         </div>
       </aside>
 
