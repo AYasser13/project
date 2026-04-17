@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { DeleteAccountButton } from "./_components/delete-account-button";
+
 import { Badge } from "@zmall/ui/badge";
 import { Button } from "@zmall/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@zmall/ui/card";
@@ -324,9 +326,7 @@ export default async function ProfilePage() {
               undone.
             </p>
             <div className="mt-4">
-              <Button variant="destructive" size="sm">
-                Delete Account
-              </Button>
+              <DeleteAccountButton id = {user.id} />
             </div>
           </CardContent>
         </Card>
