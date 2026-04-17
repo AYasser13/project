@@ -17,6 +17,11 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  function isValidDomain(domain: string) {
+      const regex = /^(?!:\/\/)([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/;
+      return regex.test(domain);
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
@@ -26,6 +31,9 @@ export default function SignupPage() {
     const name = (form.get("name") as string).trim();
     const email = (form.get("email") as string).trim();
     const password = form.get("password") as string;
+
+    
+    
 
     try {
       const signupRes = await fetch("/api/auth/signup", {
@@ -42,6 +50,12 @@ export default function SignupPage() {
       if (mode === "store") {
         const storeName = (form.get("store-name") as string).trim();
         const domain = (form.get("domain") as string).trim();
+
+        if (!isValidDomain(domain)) {
+          setError("Please enter a valid domain (e.g. mystore.com)");
+          setLoading(false);
+          return;
+        }
 
         const storeRes = await fetch("/api/store/create", {
           method: "POST",
@@ -155,6 +169,8 @@ export default function SignupPage() {
               type="text"
               placeholder="mystore.com"
               required
+              pattern="^(?!:\/\/)([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$"
+
             />
           </>
         )}

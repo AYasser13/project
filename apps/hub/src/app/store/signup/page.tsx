@@ -14,6 +14,11 @@ export default function StoreSignupPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function isValidDomain(domain: string) {
+    const regex = /^(?!:\/\/)([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/;
+    return regex.test(domain);
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
@@ -22,6 +27,12 @@ export default function StoreSignupPage() {
     const form = new FormData(e.currentTarget);
     const name = (form.get("store-name") as string).trim();
     const domain = (form.get("domain") as string).trim();
+
+    if (!isValidDomain(domain)) {
+      setError("Please enter a valid domain (e.g. mystore.com)");
+      setLoading(false);
+      return;
+    }
 
     try {
       const res = await fetch("/api/store/create", {
@@ -71,6 +82,7 @@ export default function StoreSignupPage() {
           type="text"
           placeholder="mystore.com"
           required
+          pattern="^(?!:\/\/)([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$"
         />
         <Button type="submit" className="mt-2 w-full" disabled={loading}>
           {loading ? "Creating…" : "Create Store Account"}
