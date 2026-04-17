@@ -6,21 +6,31 @@ import { getCurrentUser } from "~/server/auth/session";
 import { prisma } from "~/server/db/client";
 import { isTableMissing, TABLE_MISSING_RESPONSE } from "~/server/db/errors";
 
-export async function DELETE() {
+export async function DELETE(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const { id: storeId } = await params;
+
   try {
-    const store = await prisma.store.findUnique({ where: { ownerId: user.id } });
-    if (!store) {
-      return NextResponse.json({ error: "No store found" }, { status: 404 });
+    // Verify ownership before deleting
+    const store = await prisma.store.findUnique({
+      where: { id: storeId },
+      select: { ownerId: true },
+    });
+
+    if (!store || store.ownerId !== user.id) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
     // Delete store (cascades to StoreDomain + StoreIntegrationSettings),
     // then delete the owner user (cascades to BodyProfile, UserEvent, SavedItem, PurchaseRecord).
-    await prisma.store.delete({ where: { id: store.id } });
+    await prisma.store.delete({ where: { id: storeId } });
     await prisma.user.delete({ where: { id: user.id } });
     await clearSessionCookie();
 

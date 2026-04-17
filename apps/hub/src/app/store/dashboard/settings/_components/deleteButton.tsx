@@ -6,7 +6,7 @@ import { Button } from "@zmall/ui/button";
 
 type State = "idle" | "confirming" | "loading" | "error";
 
-export function DeleteAccountButton() {
+export function DeleteAccountButton({ storeId }: { storeId: string }) {
   const [state, setState] = useState<State>("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -14,7 +14,7 @@ export function DeleteAccountButton() {
     setState("loading");
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/store", { method: "DELETE" });
+      const res = await fetch(`/api/store/${storeId}`, { method: "DELETE" });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         setErrorMsg(body.error ?? "Something went wrong. Please try again.");

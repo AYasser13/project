@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-
+import { DeleteAccountButton } from "./_components/deleteButton";
 import { Button } from "@zmall/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@zmall/ui/card";
 
@@ -234,9 +234,7 @@ export default function SettingsPage() {
               cannot be undone.
             </p>
             <div className="mt-4">
-              <Button variant="destructive" size="sm">
-                Delete Store
-              </Button>
+              <DeleteAccountButton storeId={store.id} />
             </div>
           </CardContent>
         </Card>
