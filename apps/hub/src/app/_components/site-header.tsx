@@ -9,7 +9,7 @@ import { HeaderAuthMenu } from "./header-auth-menu";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
-
+  console.log(user)
   return (
     <header className="sticky top-0 z-40 w-full border-b border-sand bg-ivory/80 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
@@ -17,20 +17,6 @@ export async function SiteHeader() {
           <Logo size="sm" />
         </Link>
 
-        <nav className="hidden items-center gap-8 md:flex">
-          <Link
-            href="/docs"
-            className="text-sm font-medium text-slate transition-colors hover:text-navy"
-          >
-            Docs
-          </Link>
-          <Link
-            href="/store/signup"
-            className="text-sm font-medium text-slate transition-colors hover:text-navy"
-          >
-            For Stores
-          </Link>
-        </nav>
 
         {user ? (
           <HeaderAuthMenu userName={user.name} />
