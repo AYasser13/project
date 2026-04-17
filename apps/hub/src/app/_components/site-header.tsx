@@ -13,6 +13,8 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-sand bg-ivory/80 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
+        
+        
         <Link href="/" className="flex items-center gap-2">
           <Logo size="sm" />
         </Link>

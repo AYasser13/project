@@ -317,7 +317,7 @@ export default async function ProfilePage() {
         {/* Danger zone */}
         <Card className="mt-6 border-destructive/30">
           <CardHeader>
-            <CardTitle className="text-destructive">Danger Zone</CardTitle>
+            <CardTitle className="text-destructive">Delete Account</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-slate">
