@@ -39,7 +39,7 @@ export default function SignupPage() {
       const signupRes = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ name, email, password, role: mode === "store" ? "OWNER" : "SHOPPER" }),
       });
       const signupData = (await signupRes.json()) as { error?: string };
       if (!signupRes.ok) {
@@ -79,7 +79,6 @@ export default function SignupPage() {
       setLoading(false);
     }
   }
-
   return (
     <AuthLayout
       heading="Create your account"

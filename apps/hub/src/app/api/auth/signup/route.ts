@@ -10,6 +10,7 @@ export async function POST(request: Request) {
   let body: unknown;
   try {
     body = await request.json();
+    console.log("Received signup request with body:", body);
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
@@ -23,8 +24,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { name, email, password } = parsed.data;
-
+  const { name, email, password, role } = parsed.data;
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
     return NextResponse.json(
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   const passwordHash = await hashPassword(password);
 
   const user = await prisma.user.create({
-    data: { name, email, passwordHash },
+    data: { name, email, passwordHash, role },
     select: { id: true, email: true, name: true, createdAt: true },
   });
 

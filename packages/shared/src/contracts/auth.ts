@@ -4,6 +4,7 @@ export const SignupRequest = z.object({
   name: z.string().min(1, "Name is required").max(100),
   email: z.email("Invalid email address"),
   password: z.string().min(8, "Password must be at least 8 characters").max(128),
+  role: z.enum(["OWNER", "SHOPPER"]).default("SHOPPER"),
 });
 export type SignupRequest = z.infer<typeof SignupRequest>;
 

@@ -9,11 +9,17 @@ generator client {
 
 // S1 — Identity & Access
 
+enum UserRole {
+  OWNER
+  SHOPPER
+}
+
 model User {
   id           String       @id @default(cuid())
   email        String       @unique
   name         String
   passwordHash String       @map("password_hash")
+  role         UserRole     @default(SHOPPER)
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
   bodyProfile  BodyProfile?
