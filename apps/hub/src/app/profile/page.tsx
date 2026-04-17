@@ -43,7 +43,6 @@ const SHAPE_LABELS: Record<string, string> = {
 
 export default async function ProfilePage() {
   const user = await getCurrentUser();
-  console.log(user)
   if (!user) return null;
 
   const [bodyProfile, savedResult, activityList, purchaseResult, summary] =

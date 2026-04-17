@@ -7,6 +7,7 @@ export interface SessionUser {
   email: string;
   name: string;
   createdAt: Date;
+  role: string;
 }
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
@@ -18,7 +19,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 
   const user = await prisma.user.findUnique({
     where: { id: payload.sub },
-    select: { id: true, email: true, name: true, createdAt: true },
+    select: { id: true, email: true, name: true, createdAt: true , role: true},
   });
 
   return user;
