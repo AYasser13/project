@@ -9,12 +9,12 @@ export default function CameraOnboardingPage() {
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
       {/* Minimal header */}
-      <header className="flex h-16 items-center justify-between border-b border-sand px-6">
-        <Link href="/">
+      <header className="flex h-16 items-center justify-between border-b border-sand container">
+        <Link href="/profile">
           <Logo size="sm" />
         </Link>
         <span className="text-sm font-medium text-slate">
-          Step 1 of 2 — Size Fingerprint
+          Size Fingerprint
         </span>
       </header>
 
@@ -35,7 +35,6 @@ export default function CameraOnboardingPage() {
                   "Wear form-fitting clothes (not baggy)",
                   "Ensure good, even lighting",
                   "Keep arms slightly away from your body",
-                  "No images are stored — only measurements",
                 ].map((tip) => (
                   <li
                     key={tip}
