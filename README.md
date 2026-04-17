@@ -8,7 +8,7 @@ WebRTC camera + MediaPipe Pose skeleton overlay for body measurement capture.
 Derived numeric ratios, body shape classification, measurement confidence, optional skin tone.
 Size Fingerprint persisted via Prisma BodyProfile model. Profile page shows stored data.
 No scoring, store portal, widget networking, or telemetry yet.
-
+alo alo alo ya ya ya ya ya ya
 ## Monorepo layout
 
 ```
