@@ -41,7 +41,7 @@ function HeroSection() {
             boosting conversion for fashion stores.
           </p>
           <div className="flex flex-wrap justify-center gap-3 lg:justify-start">
-            <Link href="/store/signup">
+            <Link href="/auth/signup">
               <Button size="lg">Start Free Trial</Button>
             </Link>
             <Link href="/docs">

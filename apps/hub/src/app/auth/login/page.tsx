@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@zmall/ui/button";
 import { Input } from "@zmall/ui/input";
@@ -11,8 +11,6 @@ import { AuthLayout } from "~/app/_components/auth-layout";
 
 function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") ?? "/profile";
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -23,8 +21,8 @@ function LoginForm() {
     setLoading(true);
 
     const form = new FormData(e.currentTarget);
-    const email = form.get("email") as string;
-    const password = form.get("password") as string;
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
 
     try {
       const res = await fetch("/api/auth/login", {
@@ -40,7 +38,29 @@ function LoginForm() {
         return;
       }
 
-      router.push(redirect);
+      const userRes = await fetch("/api/auth/me", {
+        method: "GET",
+        cache: "no-store",
+      });
+
+
+
+      if (!userRes.ok) {
+        setError("Could not read user role.");
+        return;
+      }
+
+      const user = (await userRes.json()) as { role?: string };
+      console.log("ROLE:", user.role);
+      const role = String(user.role ?? "").trim().toUpperCase();
+
+
+      if (user.role === "OWNER") {
+        router.push("/store/dashboard");
+      } else {
+        router.push("/profile");
+      }
+
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -89,7 +109,7 @@ export default function LoginPage() {
       heading="Welcome back"
       subheading="Sign in to your Z-Mall account."
     >
-      <Suspense>
+      <Suspense fallback={null}>
         <LoginForm />
       </Suspense>
 
@@ -100,16 +120,7 @@ export default function LoginPage() {
             href="/auth/signup"
             className="font-medium text-copper hover:text-copper-hover"
           >
-            Sign up as Shopper
-          </Link>
-        </p>
-        <p className="text-center text-sm text-slate">
-          Own a store?{" "}
-          <Link
-            href="/store/signup"
-            className="font-medium text-copper hover:text-copper-hover"
-          >
-            Register your store
+            Sign up
           </Link>
         </p>
       </div>
