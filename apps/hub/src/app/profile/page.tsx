@@ -117,6 +117,29 @@ export default async function ProfilePage() {
                         label="Torso Ratio"
                         value={ratios.torso_ratio?.toFixed(2) ?? "\u2014"}
                       />
+
+                      {/* The Change */}
+                      <details className="col-span-2 mt-2">
+                        <summary className="cursor-pointer text-xs font-medium text-copper hover:text-copper-hover">
+                          View all ratios
+                        </summary>
+
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          {Object.entries(ratios).map(([key, val]) => (
+                            <div
+                              key={key}
+                              className="rounded-lg border border-sand bg-ivory px-2 py-1.5"
+                            >
+                              <p className="text-[10px] text-slate">
+                                {key.replace(/_/g, " ")}
+                              </p>
+                              <p className="text-xs font-medium text-navy">
+                                {typeof val === "number" ? val.toFixed(3) : "\u2014"}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </details>
                     </>
                   )}
                 </div>
