@@ -382,7 +382,7 @@ export function CameraCapture() {
   return (
     <div className="flex flex-1 flex-col gap-4">
       {/* Camera viewport */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[14px] border-2 border-sand bg-white">
+      <div className="relative aspect-[5/4] w-full overflow-hidden rounded-[14px] border-2 border-sand bg-white">
         {/* Video + canvas are always mounted to avoid re-init */}
         <video
           ref={videoRef}
