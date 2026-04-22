@@ -1,9 +1,3 @@
-/**
- * Derives body measurement ratios from MediaPipe Pose landmarks.
- * All values are unitless ratios normalised against full body height.
- * No images are stored or transmitted — only these derived numbers.
- */
-
 export interface Landmark {
   x: number;
   y: number;
@@ -16,12 +10,23 @@ function dist(a: Landmark, b: Landmark): number {
 }
 
 function mid(a: Landmark, b: Landmark): Landmark {
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return {
+    x: (a.x + b.x) / 2,
+    y: (a.y + b.y) / 2,
+  };
 }
 
 function round3(n: number): number {
   return Number.isFinite(n) ? Math.round(n * 1000) / 1000 : 0;
 }
+
+export type BodyShape =
+  | "athletic"
+  | "rectangle"
+  | "triangle"
+  | "inverted_triangle"
+  | "round"
+  | "other";
 
 export interface DerivedRatios {
   shoulder_width_ratio: number;
@@ -34,23 +39,18 @@ export interface DerivedRatios {
   right_leg_ratio: number;
 }
 
-export type BodyShape =
-  | "athletic"
-  | "rectangle"
-  | "triangle"
-  | "inverted_triangle"
-  | "round"
-  | "other";
-
 export interface MeasurementResult {
   ratios: DerivedRatios;
   bodyShape: BodyShape;
   confidence: number;
 }
 
-const KEY_INDICES = [0, 11, 12, 23, 24, 27, 28] as const;
+// MediaPipe key landmarks
+const KEY_INDICES: number[] = [0, 11, 12, 23, 24, 27, 28];
 
-export function deriveMeasurements(landmarks: Landmark[]): MeasurementResult {
+export function deriveMeasurements(
+  landmarks: Landmark[]
+): MeasurementResult {
   const nose = landmarks[0]!;
   const lShoulder = landmarks[11]!;
   const rShoulder = landmarks[12]!;
@@ -70,38 +70,91 @@ export function deriveMeasurements(landmarks: Landmark[]): MeasurementResult {
   const ankleMid = mid(lAnkle, rAnkle);
 
   const bodyHeight = dist(nose, ankleMid) || 1;
+
   const shoulderWidth = dist(lShoulder, rShoulder);
   const hipWidth = dist(lHip, rHip) || 1;
+
   const torsoHeight = dist(shoulderMid, hipMid);
-  const leftArm = dist(lShoulder, lElbow) + dist(lElbow, lWrist);
-  const rightArm = dist(rShoulder, rElbow) + dist(rElbow, rWrist);
-  const leftLeg = dist(lHip, lKnee) + dist(lKnee, lAnkle);
-  const rightLeg = dist(rHip, rKnee) + dist(rKnee, rAnkle);
+
+  const leftArm =
+    dist(lShoulder, lElbow) + dist(lElbow, lWrist);
+  const rightArm =
+    dist(rShoulder, rElbow) + dist(rElbow, rWrist);
+
+  const leftLeg =
+    dist(lHip, lKnee) + dist(lKnee, lAnkle);
+  const rightLeg =
+    dist(rHip, rKnee) + dist(rKnee, rAnkle);
+
+  // 🟢 WAIST ESTIMATION (FIXED)
+  const waistWidth = dist(
+    mid(lShoulder, lHip),
+    mid(rShoulder, rHip)
+  );
+  //console.log("RESULT =", deriveMeasurements(landmarks));
+
+  // =========================
+  // RATIOS
+  // =========================
+
+  const shr = shoulderWidth / hipWidth;
+  const whr = waistWidth / hipWidth;
 
   const ratios: DerivedRatios = {
     shoulder_width_ratio: round3(shoulderWidth / bodyHeight),
     hip_width_ratio: round3(hipWidth / bodyHeight),
     torso_ratio: round3(torsoHeight / bodyHeight),
-    shoulder_to_hip_ratio: round3(shoulderWidth / hipWidth),
+    shoulder_to_hip_ratio: round3(shr),
     left_arm_ratio: round3(leftArm / bodyHeight),
     right_arm_ratio: round3(rightArm / bodyHeight),
     left_leg_ratio: round3(leftLeg / bodyHeight),
     right_leg_ratio: round3(rightLeg / bodyHeight),
   };
 
-  const shr = ratios.shoulder_to_hip_ratio;
-  let bodyShape: BodyShape;
-  if (shr > 1.2) bodyShape = "inverted_triangle";
-  else if (shr > 1.05) bodyShape = "athletic";
-  else if (shr < 0.85) bodyShape = "triangle";
-  else bodyShape = "rectangle";
+  // =========================
+  // SCORING SYSTEM (NO BIAS)
+  // =========================
+
+  const scores = {
+    inverted_triangle:
+      (shr - 1) * 0.6 + (1 - whr) * 0.4,
+
+    triangle:
+      (1 - shr) * 0.6 + (1 - whr) * 0.4,
+
+    rectangle:
+      (1 - Math.abs(shr - 1)) * 0.5 +
+      (1 - Math.abs(whr - 0.9)) * 0.5,
+
+    athletic:
+      (1 - Math.abs(shr - 1)) * 0.4 +
+      (1 - Math.abs(whr - 1)) * 0.6,
+
+    round:
+      (1 - whr) * 0.7 + (1 - shr) * 0.3,
+  };
+
+  const bodyShape = Object.entries(scores).reduce(
+    (a, b) => (b[1] > a[1] ? b : a)
+  )[0] as BodyShape;
+
+  // =========================
+  // CONFIDENCE
+  // =========================
 
   let visSum = 0;
   for (const i of KEY_INDICES) {
     visSum += landmarks[i]?.visibility ?? 0;
   }
-  const avgVis = visSum / KEY_INDICES.length;
-  const confidence = Math.round(Math.max(0, Math.min(1, avgVis)) * 100) / 100;
 
-  return { ratios, bodyShape, confidence };
+  const confidence =
+    Math.round(
+      Math.max(0, Math.min(1, visSum / KEY_INDICES.length)) * 100
+    ) / 100;
+
+  return {
+    ratios,
+    bodyShape,
+    confidence,
+  };
 }
