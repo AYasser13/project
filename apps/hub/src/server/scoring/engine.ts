@@ -130,42 +130,65 @@ function computeFitScore(
 ): { score: number; recommended: string | null; confidence: number } {
 
   if (!fp) {
-    return { score: 50, recommended: null, confidence: 0 };
+    return { score: 45, recommended: null, confidence: 0 };
   }
 
   const sizes = features.normalized_sizes;
   if (sizes.length === 0) {
-    return { score: 45, recommended: null, confidence: 10 };
+    return { score: 40, recommended: null, confidence: 10 };
   }
 
-  let base = 65;
-  let conf = 40;
+  const pm = fp.pose_measurements;
 
-  if (features.has_size_chart) {
-    base += 10;
-    conf += 25;
+  // ---------------- BODY SIGNAL ----------------
+  const shr = pm.shoulder_to_hip_ratio ?? 1;
+  const torso = pm.torso_ratio ?? 0.35;
+
+  const bodyScore = computeBodyScore(fp); // 0 → 1
+
+  // ---------------- PRODUCT SIGNAL ----------------
+  let productScore = 0;
+
+  if (features.has_size_chart) productScore += 0.15;
+
+  if (
+    features.material_tags.includes("stretch") ||
+    features.material_tags.includes("elastane")
+  ) {
+    productScore += 0.10;
   }
 
-  if (features.material_tags.includes("stretch") ||
-      features.material_tags.includes("elastane")) {
-    base += 5;
-    conf += 5;
-  }
+  if (features.normalized_sizes.length >= 4) productScore += 0.10;
 
-  const bodyScore = computeBodyScore(fp);
-  base += Math.round(bodyScore * 15);
-
-  const measConf = fp.measurement_confidence;
-  base += Math.round(measConf * 10);
-  conf += Math.round(measConf * 20);
-
+  // ---------------- SIZE PREDICTION ----------------
   let rec = pickSizeByBody(sizes, fp);
   rec = adjustSizeForFit(rec, sizes, features.fit_keywords);
 
+  // ---------------- UNCERTAINTY ----------------
+  const confidence = clamp(
+    fp.measurement_confidence * 100
+  );
+
+  const sizeQuality =
+    features.has_size_chart ? 0.8 : 0.5;
+
+  // ---------------- FINAL FIT SCORE (NON-LINEAR) ----------------
+
+  const fitRaw =
+    bodyScore * 0.55 +
+    productScore * 0.25 +
+    sizeQuality * 0.10 +
+    (confidence / 100) * 0.10;
+
+  // non-linear amplification (important)
+  const fitScore = clamp(
+    Math.pow(fitRaw, 1.6) * 100
+  );
+
   return {
-    score: clamp(base),
+    score: fitScore,
     recommended: rec,
-    confidence: clamp(conf),
+    confidence,
   };
 }
 

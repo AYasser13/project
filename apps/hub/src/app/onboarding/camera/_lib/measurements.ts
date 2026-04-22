@@ -69,50 +69,70 @@ export function deriveMeasurements(
   const hipMid = mid(lHip, rHip);
   const ankleMid = mid(lAnkle, rAnkle);
 
-  const bodyHeight = dist(nose, ankleMid) || 1;
+  // =========================
+  // 🔥 IMPROVED BODY SCALE
+  // =========================
+
+  const upperBody = dist(shoulderMid, hipMid);
+  const lowerBody = dist(hipMid, ankleMid);
+  const bodyScale = upperBody + lowerBody || 1;
+
+  // =========================
+  // WIDTHS
+  // =========================
 
   const shoulderWidth = dist(lShoulder, rShoulder);
   const hipWidth = dist(lHip, rHip) || 1;
 
-  const torsoHeight = dist(shoulderMid, hipMid);
+  // 🔥 improved waist estimation
+  const waistLeft: Landmark = {
+    x: lHip.x * 0.6 + lShoulder.x * 0.4,
+    y: lHip.y * 0.6 + lShoulder.y * 0.4,
+  };
+
+  const waistRight: Landmark = {
+    x: rHip.x * 0.6 + rShoulder.x * 0.4,
+    y: rHip.y * 0.6 + rShoulder.y * 0.4,
+  };
+
+  const waistWidth = dist(waistLeft, waistRight) || hipWidth;
+
+  // =========================
+  // LIMBS
+  // =========================
 
   const leftArm =
     dist(lShoulder, lElbow) + dist(lElbow, lWrist);
+
   const rightArm =
     dist(rShoulder, rElbow) + dist(rElbow, rWrist);
 
   const leftLeg =
     dist(lHip, lKnee) + dist(lKnee, lAnkle);
+
   const rightLeg =
     dist(rHip, rKnee) + dist(rKnee, rAnkle);
 
-  // 🟢 WAIST ESTIMATION (FIXED)
-  const waistWidth = dist(
-    mid(lShoulder, lHip),
-    mid(rShoulder, rHip)
-  );
-  //console.log("RESULT =", deriveMeasurements(landmarks));
-
   // =========================
-  // RATIOS
+  // RATIOS (IMPROVED)
   // =========================
 
   const shr = shoulderWidth / hipWidth;
   const whr = waistWidth / hipWidth;
 
   const ratios: DerivedRatios = {
-    shoulder_width_ratio: round3(shoulderWidth / bodyHeight),
-    hip_width_ratio: round3(hipWidth / bodyHeight),
-    torso_ratio: round3(torsoHeight / bodyHeight),
+    shoulder_width_ratio: round3(shoulderWidth / bodyScale),
+    hip_width_ratio: round3(hipWidth / bodyScale),
+    torso_ratio: round3(upperBody / bodyScale),
     shoulder_to_hip_ratio: round3(shr),
-    left_arm_ratio: round3(leftArm / bodyHeight),
-    right_arm_ratio: round3(rightArm / bodyHeight),
-    left_leg_ratio: round3(leftLeg / bodyHeight),
-    right_leg_ratio: round3(rightLeg / bodyHeight),
+    left_arm_ratio: round3(leftArm / bodyScale),
+    right_arm_ratio: round3(rightArm / bodyScale),
+    left_leg_ratio: round3(leftLeg / bodyScale),
+    right_leg_ratio: round3(rightLeg / bodyScale),
   };
 
   // =========================
-  // SCORING SYSTEM (NO BIAS)
+  // BODY SHAPE SCORING
   // =========================
 
   const scores = {
