@@ -234,7 +234,7 @@ async function main(): Promise<void> {
   );
 
   const payload = extractProduct(config.storeId);
-
+  console.log("the payload we want to send to the hub -> ", payload);
   emitEvent(config.hubUrl, {
     event_type: "view",
     product_url: payload.product_url,

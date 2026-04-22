@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
-
+  console.log("the body we receive from the widget -> ", body);
   const parsed = RawProductPayload.safeParse(body);
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0];
@@ -51,6 +51,7 @@ export async function POST(request: Request) {
   let fingerprint: UserFingerprint | null = null;
   try {
     const user = await getCurrentUser();
+    console.log("the user we get from the session -> ", user);
     if (user) {
       const bp = await prisma.bodyProfile.findUnique({
         where: { userId: user.id },
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
   } catch {
     // If auth or DB fails, proceed without fingerprint (safe fallback)
   }
-
+  console.log("the userFingerPrint how weant to get score ->" ,fingerprint)
   // S5: score
   const result = computeScore(features, fingerprint);
 

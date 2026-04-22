@@ -12,7 +12,7 @@ await build({
   platform: "browser",
   target: ["es2020"],
   format: "iife",
-  outfile: resolve(__dirname, "dist/loader.js"),
+  outfile: resolve(__dirname, "dist/widget.js"),
 });
 
-console.log("Widget built → dist/loader.js");
+console.log("Widget built → dist/widget.js");
