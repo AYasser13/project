@@ -15,6 +15,8 @@ export async function GET() {
       email: user.email,
       name: user.name,
       createdAt: user.createdAt.toISOString(),
+      role: user.role,
     },
+    role: user.role,
   });
 }

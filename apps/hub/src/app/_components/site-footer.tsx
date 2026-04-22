@@ -23,12 +23,7 @@ export function SiteFooter() {
             >
               Documentation
             </Link>
-            <Link
-              href="/store/signup"
-              className="text-sm text-slate hover:text-copper"
-            >
-              For Stores
-            </Link>
+            
           </div>
 
           <div className="flex flex-col gap-3">

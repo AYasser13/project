@@ -47,6 +47,7 @@ function findProductJsonLd(): JsonLdProduct | null {
   return null;
 }
 
+
 function findProductNode(obj: any): any | null {
   if (!obj || typeof obj !== "object") return null;
   if (Array.isArray(obj)) {
@@ -68,7 +69,7 @@ function findProductNode(obj: any): any | null {
   }
   return null;
 }
-
+// we not use it for now but we may use it later to extract more data from the dom if the json ld is not enough
 function extractFromJsonLd(jld: JsonLdProduct): Partial<RawProductPayload> {
   const out: Partial<RawProductPayload> = {};
 
@@ -162,7 +163,7 @@ function qAll(sel: string): string[] {
     return [];
   }
 }
-
+// we not use it for now but we may use it later to extract more data from the dom if the json ld is not enough
 function extractFromDom(): Partial<RawProductPayload> {
   const out: Partial<RawProductPayload> = {};
 
@@ -294,17 +295,18 @@ export function extractProduct(storeId: string): RawProductPayload {
     // JSON-LD first (highest quality)
     const jld = findProductJsonLd();
     if (jld) {
-      Object.assign(base, filterNulls(extractFromJsonLd(jld)));
+      // Object.assign(base, filterNulls(extractFromJsonLd(jld)));
+      Object.assign(base, filterNulls(jld));
     }
-
+    console.log("after json ld extraction -> ", base);
     // DOM fallback fills anything JSON-LD missed
-    const dom = extractFromDom();
-    for (const [key, value] of Object.entries(dom)) {
-      const k = key as keyof RawProductPayload;
-      if (value != null && base[k] == null) {
-        (base as any)[k] = value;
-      }
-    }
+    // const dom = extractFromDom();
+    // for (const [key, value] of Object.entries(dom)) {
+    //   const k = key as keyof RawProductPayload;
+    //   if (value != null && base[k] == null) {
+    //     (base as any)[k] = value;
+    //   }
+    // }
   } catch {
     /* return minimal payload */
   }

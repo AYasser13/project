@@ -33,6 +33,7 @@ export async function POST(request: Request) {
       name: true,
       passwordHash: true,
       createdAt: true,
+      role: true,
     },
   });
 
@@ -55,11 +56,13 @@ export async function POST(request: Request) {
   await setSessionCookie(token);
 
   return NextResponse.json({
+    role: user.role,
     user: {
       id: user.id,
       email: user.email,
       name: user.name,
       createdAt: user.createdAt.toISOString(),
+      role: user.role,
     },
   });
 }

@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc",
+    "build": "node build.mjs",
+    "build:types": "tsc",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
-    "dev": "tsc --watch",
+    "dev": "node build.mjs && tsc --watch",
     "format": "prettier --check . --ignore-path ../../.gitignore",
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
@@ -17,6 +18,7 @@
     "@zmall/eslint-config": "workspace:*",
     "@zmall/prettier-config": "workspace:*",
     "@zmall/tsconfig": "workspace:*",
+    "esbuild": "latest",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:"

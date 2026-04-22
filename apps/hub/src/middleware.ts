@@ -6,6 +6,17 @@ import type { NextRequest } from "next/server";
 const USER_COOKIE = "zmall_session";
 const ADMIN_COOKIE = "zmall_admin_session";
 
+// Routes called cross-origin by the widget loader
+const WIDGET_API_PATHS = ["/api/score", "/api/events", "/api/profile/events"];
+
+function withCors(response: NextResponse, origin: string): NextResponse {
+  response.headers.set("Access-Control-Allow-Origin", origin);
+  response.headers.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  response.headers.set("Access-Control-Allow-Headers", "Content-Type");
+  response.headers.set("Access-Control-Allow-Credentials", "true");
+  return response;
+}
+
 const USER_PROTECTED_PATHS = [
   "/onboarding/camera",
   "/profile",
@@ -30,6 +41,17 @@ function getAdminSecret(): Uint8Array {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const origin = request.headers.get("origin") ?? "*";
+
+  // Handle CORS for widget-facing API routes
+  if (WIDGET_API_PATHS.some((p) => pathname.startsWith(p))) {
+    if (request.method === "OPTIONS") {
+      return withCors(new NextResponse(null, { status: 204 }), origin);
+    }
+    // For actual requests, Next.js will handle the route — we attach CORS headers after
+    const response = NextResponse.next();
+    return withCors(response, origin);
+  }
 
   // --- Admin route protection ---
   if (
@@ -74,6 +96,9 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/api/score",
+    "/api/events",
+    "/api/profile/events",
     "/onboarding/camera",
     "/profile",
     "/store/signup",

@@ -28,7 +28,10 @@ function hasProductJsonLd(): boolean {
     );
     for (const s of scripts) {
       const text = s.textContent;
-      if (text && /"@type"\s*:\s*"Product"/i.test(text)) return true;
+      if (text && /"@type"\s*:\s*"Product"/i.test(text)){
+        console.log("the product is here -> " ,true);
+        return true;
+      } 
     }
   } catch {
     /* best effort */
