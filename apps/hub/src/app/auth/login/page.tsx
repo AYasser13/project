@@ -19,7 +19,6 @@ function LoginForm() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-
     const form = new FormData(e.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");

@@ -1,3 +1,4 @@
+// app/widget-demo/widget-embed.tsx
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -43,48 +44,158 @@ const WIDGET_CSS = `
 .zm-btn-ghost:hover { background: var(--zm-bg); }
 `;
 
-const WIDGET_HTML = `
-<div class="zm-widget">
-  <div class="zm-header">
-    <div><span class="zm-logo">Z-Mall</span><span class="zm-label">Size Advisor</span></div>
-    <span class="zm-final-badge">82 / 100</span>
-  </div>
-  <div class="zm-scores">
-    <div class="zm-score-tile"><span class="zm-score-value" style="color:#059669">88</span><span class="zm-score-label">Fit Score</span></div>
-    <div class="zm-score-tile"><span class="zm-score-value" style="color:#059669">15</span><span class="zm-score-label">Risk</span></div>
-    <div class="zm-score-tile"><span class="zm-score-value" style="color:#059669">76</span><span class="zm-score-label">Match</span></div>
-    <div class="zm-score-tile"><span class="zm-score-value" style="color:#B86B3D">82</span><span class="zm-score-label">Final</span></div>
-  </div>
-  <div class="zm-explanations"><ul>
-    <li>Size M recommended for your measurements</li>
-    <li>Good fit for athletic build type</li>
-    <li>Low risk — size chart available</li>
-    <li>Color and style match your preferences</li>
-  </ul></div>
-  <div class="zm-size-rec"><strong>Size M</strong> recommended (87% confidence)</div>
-  <div class="zm-actions">
-    <button class="zm-btn zm-btn-ghost">Why?</button>
-    <button class="zm-btn zm-btn-ghost">Feedback</button>
-    <button class="zm-btn zm-btn-primary">Complete Sizing</button>
-  </div>
-</div>`;
+type Size = "XS" | "S" | "M" | "L" | "XL" | "XXL";
 
-export function WidgetDemoEmbed() {
+const SIZE_DATA: Record<
+  Size,
+  {
+    finalBadge: number;
+    fit: number;
+    risk: number;
+    match: number;
+    final: number;
+    title: string;
+    confidence: number;
+    reasons: string[];
+  }
+> = {
+  XS: {
+    finalBadge: 58,
+    fit: 60,
+    risk: 40,
+    match: 55,
+    final: 58,
+    title: "Size XS recommended",
+    confidence: 61,
+    reasons: [
+      "Size XS recommended for your measurements",
+      "Slimmer fit compared to the other sizes",
+      "Low-to-medium risk — check the chart",
+      "Best for a tighter silhouette",
+    ],
+  },
+  S: {
+    finalBadge: 71,
+    fit: 74,
+    risk: 28,
+    match: 69,
+    final: 71,
+    title: "Size S recommended",
+    confidence: 74,
+    reasons: [
+      "Size S gives a balanced fit for your profile",
+      "Comfortable shoulder and chest room",
+      "Low risk — close to your usual range",
+      "Good match for a clean casual look",
+    ],
+  },
+  M: {
+    finalBadge: 82,
+    fit: 88,
+    risk: 15,
+    match: 76,
+    final: 82,
+    title: "Size M recommended",
+    confidence: 87,
+    reasons: [
+      "Size M recommended for your measurements",
+      "Good fit for athletic build type",
+      "Low risk — size chart available",
+      "Color and style match your preferences",
+    ],
+  },
+  L: {
+    finalBadge: 76,
+    fit: 80,
+    risk: 22,
+    match: 72,
+    final: 76,
+    title: "Size L recommended",
+    confidence: 79,
+    reasons: [
+      "Size L gives a more relaxed fit",
+      "Better if you prefer extra room",
+      "Moderate risk — check sleeve length",
+      "Strong match for oversized styling",
+    ],
+  },
+  XL: {
+    finalBadge: 69,
+    fit: 72,
+    risk: 33,
+    match: 65,
+    final: 69,
+    title: "Size XL recommended",
+    confidence: 70,
+    reasons: [
+      "Size XL is a looser fit option",
+      "More room in body and sleeves",
+      "Moderate risk — compare with chart",
+      "Works well for a roomy streetwear fit",
+    ],
+  },
+  XXL: {
+    finalBadge: 63,
+    fit: 66,
+    risk: 41,
+    match: 60,
+    final: 63,
+    title: "Size XXL recommended",
+    confidence: 65,
+    reasons: [
+      "Size XXL is the most relaxed option",
+      "Extra room across chest and waist",
+      "Higher risk of a loose fit",
+      "Best if you prefer maximum comfort",
+    ],
+  },
+};
+
+function getWidgetHtml(size: Size) {
+  const data = SIZE_DATA[size];
+
+  return `
+    <div class="zm-widget">
+      <div class="zm-header">
+        <div><span class="zm-logo">Z-Mall</span><span class="zm-label">Size Advisor</span></div>
+        <span class="zm-final-badge">${data.finalBadge} / 100</span>
+      </div>
+      <div class="zm-scores">
+        <div class="zm-score-tile"><span class="zm-score-value" style="color:#059669">${data.fit}</span><span class="zm-score-label">Fit Score</span></div>
+        <div class="zm-score-tile"><span class="zm-score-value" style="color:#BA4343">${data.risk}</span><span class="zm-score-label">Risk</span></div>
+        <div class="zm-score-tile"><span class="zm-score-value" style="color:#059669">${data.match}</span><span class="zm-score-label">Match</span></div>
+        <div class="zm-score-tile"><span class="zm-score-value" style="color:#B86B3D">${data.final}</span><span class="zm-score-label">Final</span></div>
+      </div>
+      <div class="zm-explanations"><ul>
+        ${data.reasons.map((reason) => `<li>${reason}</li>`).join("")}
+      </ul></div>
+      <div class="zm-size-rec"><strong>Size ${size}</strong> recommended (${data.confidence}% confidence)</div>
+      <div class="zm-actions">
+        <button class="zm-btn zm-btn-ghost">Why?</button>
+        <button class="zm-btn zm-btn-ghost">Feedback</button>
+        <button class="zm-btn zm-btn-primary">Complete Sizing</button>
+      </div>
+    </div>`;
+}
+
+export function WidgetDemoEmbed({ selectedSize }: { selectedSize: Size }) {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || host.shadowRoot) return;
+    if (!host) return;
 
-    const shadow = host.attachShadow({ mode: "open" });
+    const shadow = host.shadowRoot ?? host.attachShadow({ mode: "open" });
+    shadow.innerHTML = "";
+
     const style = document.createElement("style");
     style.textContent = WIDGET_CSS;
     shadow.appendChild(style);
 
     const wrapper = document.createElement("div");
-    wrapper.innerHTML = WIDGET_HTML;
+    wrapper.innerHTML = getWidgetHtml(selectedSize);
     shadow.appendChild(wrapper);
-  }, []);
+  }, [selectedSize]);
 
   return <div ref={hostRef} />;
 }

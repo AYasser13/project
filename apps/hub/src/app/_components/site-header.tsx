@@ -13,7 +13,7 @@ export async function SiteHeader() {
 
   if (!user) {
     href = "/";
-  } else if (user.role == "Shopper") {
+  } else if (user.role == "SHOPPER") {
     href = "/profile";
   }
 

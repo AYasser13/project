@@ -4,8 +4,10 @@ import { Button } from "@zmall/ui/button";
 import { Card, CardContent } from "@zmall/ui/card";
 import { Logo } from "@zmall/ui/logo";
 
+
 import { SiteFooter } from "./_components/site-footer";
 import { SiteHeader } from "./_components/site-header";
+import { getCurrentUser } from "~/server/auth/session";
 
 export default function LandingPage() {
   return (
@@ -26,6 +28,16 @@ export default function LandingPage() {
 /* ------------------------------------------------------------------ */
 /*  Hero                                                               */
 /* ------------------------------------------------------------------ */
+
+// function MainPageRouting(){
+//   const user = getCurrentUser();
+
+
+//   return(
+
+//   )
+// }
+
 function HeroSection() {
   return (
     <section className="bg-ivory">
@@ -44,9 +56,9 @@ function HeroSection() {
             <Link href="/auth/signup">
               <Button size="lg">Start Free Trial</Button>
             </Link>
-            <Link href="/docs">
-              <Button variant="secondary" size="lg">
-                View Docs
+            <Link href="/docs/widget-demo">
+              <Button variant="secondary" className="py-5.5">
+                  View Widget Demo
               </Button>
             </Link>
           </div>

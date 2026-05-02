@@ -126,7 +126,7 @@ export default function SignupPage() {
           name="name"
           label="Full name"
           type="text"
-          placeholder="Jane Doe"
+          placeholder="Enter your full name"
           autoComplete="name"
           required
         />
@@ -158,7 +158,7 @@ export default function SignupPage() {
               name="store-name"
               label="Store name"
               type="text"
-              placeholder="My Fashion Store"
+              placeholder="Enter your store name"
               required
             />
             <Input

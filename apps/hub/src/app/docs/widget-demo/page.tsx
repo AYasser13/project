@@ -1,3 +1,7 @@
+// app/widget-demo/page.tsx
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 
 import { Button } from "@zmall/ui/button";
@@ -5,10 +9,13 @@ import { Logo } from "@zmall/ui/logo";
 
 import { WidgetDemoEmbed } from "./widget-embed";
 
+const sizes = ["XS", "S", "M", "L", "XL", "XXL"] as const;
+
 export default function WidgetDemoPage() {
+  const [selectedSize, setSelectedSize] = useState<(typeof sizes)[number]>("M");
+
   return (
     <div className="min-h-screen bg-white">
-      {/* Minimal header */}
       <header className="border-b border-sand bg-ivory">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
           <Link href="/">
@@ -33,43 +40,61 @@ export default function WidgetDemoPage() {
         </p>
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_380px]">
-          {/* Fake PDP */}
           <div className="flex flex-col gap-6">
-            <div className="aspect-[3/4] w-full max-w-md rounded-xl bg-stone-100" />
+            <img
+              src="/images/widget-demo-shirt.jpg"
+              className="aspect-[3/4] w-full max-w-md rounded-xl bg-stone-100"
+              alt="Widget demo shirt"
+            />
+
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-stone-400">
-                ACME Fashion
+                A Brand
               </p>
+
               <h2 className="mt-1 text-2xl font-bold text-stone-900">
-                Classic Denim Jacket — Indigo
+                Support Small Business T-Shirt — Black
               </h2>
+
               <p className="mt-2 text-xl font-semibold text-stone-800">
-                $149.00
+                1500 L.E
               </p>
+
               <p className="mt-4 text-sm leading-relaxed text-stone-500">
-                A timeless indigo denim jacket with a modern fit. Made from
-                premium 100% cotton denim with a slight stretch for comfort.
-                Features classic chest pockets and antique brass buttons.
+                A black graphic t-shirt with a clean oversized fit and a bold
+                “Support Small Business” print on the chest. Made from Material
+                Material Material for everyday comfort and easy styling.
               </p>
+
               <div className="mt-4 flex gap-2">
-                {["XS", "S", "M", "L", "XL"].map((s) => (
-                  <span
-                    key={s}
-                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-stone-200 text-sm font-medium text-stone-700"
-                  >
-                    {s}
-                  </span>
-                ))}
+                {sizes.map((s) => {
+                  const active = selectedSize === s;
+
+                  return (
+                    <button
+                      key={s}
+                      onClick={() => setSelectedSize(s)}
+                      className={[
+                        "flex h-10 w-10 items-center justify-center rounded-lg border text-sm font-medium transition-all duration-300 cursor-pointer",
+                        active
+                          ? "border-stone-900 bg-stone-900 text-white shadow-md"
+                          : "border-stone-200 text-stone-700 hover:shadow-xl",
+                      ].join(" ")}
+                    >
+                      {s}
+                    </button>
+                  );
+                })}
               </div>
-              <button className="mt-6 h-12 w-full max-w-xs rounded-xl bg-stone-900 text-sm font-semibold text-white">
+
+              <button className="mt-6 h-12 w-full max-w-xs rounded-xl bg-stone-900 text-sm font-semibold text-white cursor-pointer hover:bg-gray-700 transition-all duration-400">
                 Add to Cart
               </button>
             </div>
           </div>
 
-          {/* Widget embed area */}
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <WidgetDemoEmbed />
+            <WidgetDemoEmbed selectedSize={selectedSize} />
           </aside>
         </div>
       </main>
