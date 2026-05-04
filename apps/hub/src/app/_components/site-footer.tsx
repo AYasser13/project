@@ -6,24 +6,13 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-sand bg-ivory">
       <div className="mx-auto max-w-7xl px-6 py-16">
-        <div className="grid gap-12 md:grid-cols-4">
+        <div className="grid gap-12 md:grid-cols-3">
           <div className="flex flex-col gap-4">
             <Logo size="md" />
             <p className="text-sm leading-relaxed text-slate">
               Fit-aware scoring for fashion stores. Reduce returns, boost
               confidence.
             </p>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <h4 className="text-sm font-semibold text-navy">Product</h4>
-            <Link
-              href="/docs"
-              className="text-sm text-slate hover:text-copper"
-            >
-              Documentation
-            </Link>
-            
           </div>
 
           <div className="flex flex-col gap-3">
