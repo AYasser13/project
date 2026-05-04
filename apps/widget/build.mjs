@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { copyFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, resolve } from "path";
 
@@ -15,4 +16,9 @@ await build({
   outfile: resolve(__dirname, "dist/widget.js"),
 });
 
+const hubPublic = resolve(__dirname, "../hub/public");
+mkdirSync(hubPublic, { recursive: true });
+copyFileSync(resolve(__dirname, "dist/widget.js"), resolve(hubPublic, "widget.js"));
+
 console.log("Widget built → dist/widget.js");
+console.log("Copied       → apps/hub/public/widget.js");
