@@ -21,9 +21,9 @@ export default function WidgetDemoPage() {
           <Link href="/">
             <Logo size="sm" />
           </Link>
-          <Link href="/docs">
+          <Link href="/">
             <Button variant="ghost" size="sm">
-              Back to Docs
+              Back to Main Page
             </Button>
           </Link>
         </div>

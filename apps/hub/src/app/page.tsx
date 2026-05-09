@@ -1,15 +1,27 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { Button } from "@zmall/ui/button";
 import { Card, CardContent } from "@zmall/ui/card";
 import { Logo } from "@zmall/ui/logo";
 
-
-import { SiteFooter } from "./_components/site-footer";
-import { SiteHeader } from "./_components/site-header";
+import { SiteFooter } from "~/app/_components/site-footer";
+import { SiteHeader } from "~/app/_components/site-header";
 import { getCurrentUser } from "~/server/auth/session";
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const user = await getCurrentUser();
+
+  if (user) {
+    const role = String(user.role ?? "").trim().toUpperCase();
+
+    if (role === "OWNER") {
+      redirect("/store/dashboard");
+    }
+
+    redirect("/profile");
+  }
+
   return (
     <>
       <SiteHeader />
@@ -29,14 +41,7 @@ export default function LandingPage() {
 /*  Hero                                                               */
 /* ------------------------------------------------------------------ */
 
-// function MainPageRouting(){
-//   const user = getCurrentUser();
 
-
-//   return(
-
-//   )
-// }
 
 function HeroSection() {
   return (
