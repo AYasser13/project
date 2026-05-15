@@ -10,6 +10,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import { cn } from "@zmall/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@zmall/ui/card";
@@ -206,6 +208,16 @@ export default function AccuracyAnalyzerPage() {
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [hasRun, setHasRun] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchParams = useSearchParams();
+
+  // ---- Re-read predicted from localStorage when navigating back from camera ----
+  useEffect(() => {
+    if (searchParams.get("from") === "camera") {
+      const fresh = loadFromLS<DerivedRatios>(LS_PREDICTED, buildEmptyRatios());
+      setPredicted(fresh);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ---- Persistence ---------------------------------------------------------
 
@@ -611,18 +623,30 @@ export default function AccuracyAnalyzerPage() {
       </div>
 
       {/* ── Run button ──────────────────────────────────────────────────── */}
-      <div className="mt-5 flex items-center justify-between">
+      <div className="mt-5 flex md:items-center md:justify-between md:flex-row flex-col gap-3 items-center">
         <p className="text-xs text-gray-400">
           Only ratios with non-zero ground-truth values and the{" "}
           <em>enabled</em> toggle set are included in the analysis.
         </p>
-        <button
-          onClick={handleRunAnalysis}
-          className="flex items-center gap-2 rounded-lg bg-red-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-800 active:scale-[0.98]"
-        >
-          <TargetIcon className="h-4 w-4" />
-          Run Accuracy Analysis
-        </button>
+        <div className="flex items-center gap-2 ">
+          <Link href="accuracy/camera/">
+            <button
+              onClick={handleRunAnalysis}
+              className="flex items-center gap-2 rounded-lg bg-amber-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-800 active:scale-[0.98]"
+                >
+              <TargetIcon className="h-4 w-4" />
+              Take Size Fingerprint
+            </button>
+          </Link>
+          <button
+            onClick={handleRunAnalysis}
+            className="flex items-center gap-2 rounded-lg bg-red-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-800 active:scale-[0.98]"
+          >
+            <TargetIcon className="h-4 w-4" />
+            Run Accuracy Analysis
+          </button>
+        </div>
+        
       </div>
 
       {/* ── No data message ─────────────────────────────────────────────── */}

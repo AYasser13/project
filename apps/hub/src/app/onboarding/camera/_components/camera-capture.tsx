@@ -60,6 +60,7 @@ export function CameraCapture() {
 
   // Auto-capture: track consecutive high-confidence frames
   const AUTO_CAPTURE_THRESHOLD = 0.7;
+  const AUTO_CAPTURE_RESET_THRESHOLD = 0.55;
   const AUTO_CAPTURE_DURATION_MS = 5000;
   const stableStartRef = useRef<number | null>(null);
   const [autoProgress, setAutoProgress] = useState(0);
@@ -145,7 +146,7 @@ export function CameraCapture() {
               triggerAutoCapture();
               return;
             }
-          } else if (m.confidence < AUTO_CAPTURE_THRESHOLD) {
+          } else if (m.confidence < AUTO_CAPTURE_RESET_THRESHOLD) {
             stableStartRef.current = null;
             setAutoProgress(0);
           }
@@ -480,7 +481,7 @@ export function CameraCapture() {
               {autoProgress > 0 && (
                 <div className="mt-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-emerald-700">
+                    <span className="font-medium text-pink-700">
                       Auto-capture in {Math.max(0, Math.ceil(5 - autoProgress * 5))}s
                     </span>
                     <span className="text-emerald-600">
@@ -489,8 +490,8 @@ export function CameraCapture() {
                   </div>
                   <div className="mt-1 h-1.5 rounded-full bg-emerald-100">
                     <div
-                      className="h-full rounded-full bg-emerald-500 transition-all duration-200"
-                      style={{ width: `${autoProgress * 100}%` }}
+                      className="h-full rounded-full bg-purple-500 transition-all duration-75"
+                      style={{ width: `${(autoProgress ) * 100}%` }}
                     />
                   </div>
                 </div>

@@ -33,7 +33,7 @@ export function drawSkeleton(
     const a = landmarks[i]!;
     const b = landmarks[j]!;
     const vis = Math.min(a.visibility ?? 0, b.visibility ?? 0);
-    ctx.strokeStyle = `rgba(184,107,61,${Math.max(0.3, vis).toFixed(2)})`;
+    ctx.strokeStyle = `rgba(153,27,27,${Math.max(0.3, vis).toFixed(2)})`;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(a.x * width, a.y * height);
@@ -44,7 +44,7 @@ export function drawSkeleton(
   for (const idx of DOT_INDICES) {
     const lm = landmarks[idx]!;
     const vis = lm.visibility ?? 0;
-    ctx.fillStyle = `rgba(184,107,61,${Math.max(0.4, vis).toFixed(2)})`;
+    ctx.fillStyle = `rgba(153,27,27,${Math.max(0.4, vis).toFixed(2)})`;
     ctx.beginPath();
     ctx.arc(lm.x * width, lm.y * height, 5, 0, Math.PI * 2);
     ctx.fill();

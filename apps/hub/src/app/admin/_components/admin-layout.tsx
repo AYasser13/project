@@ -12,6 +12,7 @@ const navItems = [
   { href: "/admin/stores", label: "Stores", icon: StoresIcon },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: SubIcon },
   { href: "/admin/settings", label: "Settings", icon: GearIcon },
+  { href: "/admin/accuracy", label: "Accuracy", icon: TargetIcon },
 ];
 
 export function AdminLayout(props: { children: React.ReactNode }) {
@@ -147,6 +148,17 @@ function GearIcon({ className }: { className?: string }) {
     <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
       <circle cx="8" cy="8" r="2.5" />
       <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5L13 13M3 13l1.5-1.5M11.5 4.5L13 3" />
+    </svg>
+  );
+}
+
+function TargetIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <circle cx="8" cy="8" r="6.5" />
+      <circle cx="8" cy="8" r="3.5" />
+      <circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" />
+      <path d="M8 1.5V4M8 12v2.5M1.5 8H4M12 8h2.5" strokeLinecap="round" />
     </svg>
   );
 }
