@@ -7,7 +7,7 @@ import { CameraCapture } from "./_components/camera-capture";
 
 export default function CameraOnboardingPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-ivory">
+    <div className="flex min-h-screen flex-col bg-gray-50">
       {/* Minimal header */}
       <header className="flex h-16 items-center justify-between border-b border-sand container">
         <Link href="/profile">
@@ -22,7 +22,7 @@ export default function CameraOnboardingPage() {
         {/* Camera viewport (client component) */}
         <CameraCapture />
 
-        {/* Tips panel */}
+        {/* Tips panel
         <aside className="hidden w-72 shrink-0 lg:block">
           <Card>
             <CardContent className="flex flex-col gap-4 pt-6">
@@ -55,7 +55,7 @@ export default function CameraOnboardingPage() {
               your device.
             </p>
           </div>
-        </aside>
+        </aside> */}
       </main>
     </div>
   );

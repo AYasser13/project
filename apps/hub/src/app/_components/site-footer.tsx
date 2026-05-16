@@ -27,7 +27,7 @@ export function SiteFooter() {
               href="/auth/login"
               className="text-sm text-slate hover:text-copper"
             >
-              Sign In
+              Log In
             </Link>
           </div>
 

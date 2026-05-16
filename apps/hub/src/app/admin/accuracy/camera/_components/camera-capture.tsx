@@ -60,6 +60,7 @@ export function CameraCapture() {
 
   // Auto-capture: track consecutive high-confidence frames
   const AUTO_CAPTURE_THRESHOLD = 0.7;
+  const AUTO_CAPTURE_RESET_THRESHOLD = 0.55;
   const AUTO_CAPTURE_DURATION_MS = 5000;
   const stableStartRef = useRef<number | null>(null);
   const [autoProgress, setAutoProgress] = useState(0);
@@ -145,7 +146,7 @@ export function CameraCapture() {
               triggerAutoCapture();
               return;
             }
-          } else if (m.confidence < AUTO_CAPTURE_THRESHOLD) {
+          } else if (m.confidence < AUTO_CAPTURE_RESET_THRESHOLD) {
             stableStartRef.current = null;
             setAutoProgress(0);
           }
@@ -332,47 +333,26 @@ export function CameraCapture() {
     startDetectionLoop();
   }
 
-  async function handleSave() {
+  function handleSave() {
     if (!captured) return;
-    setState("saving");
-    setSaveError(null);
-
     try {
-      const res = await fetch("/api/profile/measurements", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          pose_measurements: captured.ratios,
-          body_shape_class: captured.bodyShape,
-          measurement_confidence: captured.confidence,
-          skin_tone: captured.skinTone,
-          no_image_saved: true,
-        }),
-      });
-
-      const data = (await res.json()) as { error?: string; message?: string };
-      if (!res.ok) {
-        setSaveError(data.error ?? data.message ?? "Failed to save");
-        setState("review");
-        return;
-      }
-
-      stopCamera();
-      setState("done");
-      router.push("/profile");
-      router.refresh();
+      localStorage.setItem(
+        "zmall_accuracy_predicted",
+        JSON.stringify(captured.ratios),
+      );
     } catch {
-      setSaveError("Network error. Please try again.");
-      setState("review");
+      // quota exceeded — proceed anyway
     }
+    stopCamera();
+    router.push("/admin/accuracy?from=camera");
   }
 
   const confColor =
     confidence >= 0.7
       ? "bg-emerald-500"
       : confidence >= 0.4
-        ? "bg-amber-500"
-        : "bg-red-400";
+        ? "bg-red-500"
+        : "bg-red-500";
 
   const confLabel =
     confidence >= 0.7 ? "Good" : confidence >= 0.4 ? "Fair" : "Low";
@@ -382,7 +362,7 @@ export function CameraCapture() {
   return (
     <div className="flex flex-1 flex-col gap-4">
       {/* Camera viewport */}
-      <div className="relative aspect-[5/4] w-full overflow-hidden rounded-[14px] border-2 border-sand bg-white">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[14px] border-2 border-red-200 bg-white">
         {/* Video + canvas are always mounted to avoid re-init */}
         <video
           ref={videoRef}
@@ -415,7 +395,7 @@ export function CameraCapture() {
               Stand 2–3 metres from the camera in a well-lit area. Wear fitted
               clothing for best results.
             </p>
-            <Button onClick={startCamera}>Enable Camera</Button>
+            <Button onClick={startCamera} className="bg-red-700 hover:bg-red-800">Enable Camera</Button>
           </div>
         )}
 
@@ -471,7 +451,7 @@ export function CameraCapture() {
                   {Math.round(confidence * 100)}%
                 </span>
               </div>
-              <div className="mt-1 h-1.5 rounded-full bg-sand">
+              <div className="mt-1 h-1.5 rounded-full bg-gray-300">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${confColor}`}
                   style={{ width: `${confidence * 100}%` }}
@@ -480,7 +460,7 @@ export function CameraCapture() {
               {autoProgress > 0 && (
                 <div className="mt-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-emerald-700">
+                    <span className="font-medium text-pink-700">
                       Auto-capture in {Math.max(0, Math.ceil(5 - autoProgress * 5))}s
                     </span>
                     <span className="text-emerald-600">
@@ -489,7 +469,7 @@ export function CameraCapture() {
                   </div>
                   <div className="mt-1 h-1.5 rounded-full bg-emerald-100">
                     <div
-                      className="h-full rounded-full bg-emerald-500 transition-all duration-200"
+                      className="h-full rounded-full bg-purple-500 transition-all duration-75"
                       style={{ width: `${autoProgress * 100}%` }}
                     />
                   </div>
@@ -505,7 +485,7 @@ export function CameraCapture() {
         <div className="flex gap-3">
           <Button
             variant="primary"
-            className="flex-1"
+            className="flex-1 bg-red-700 hover:bg-red-800"
             disabled={confidence < 0.3}
             onClick={handleCapture}
           >
@@ -513,20 +493,21 @@ export function CameraCapture() {
           </Button>
           <Button
             variant="ghost"
+            className="hover:bg-red-100"
             onClick={() => {
               stopCamera();
-              router.push("/profile");
+              router.push("/admin/accuracy?from=camera");
             }}
           >
-            Skip for now
+            Back to Analyzer
           </Button>
         </div>
       )}
 
       {state === "idle" || state === "error" ? (
-        <div className="flex gap-3">
-          <Button variant="ghost" onClick={() => router.push("/profile")}>
-            Skip for now
+        <div className="flex gap-3 ">
+          <Button variant="ghost" className="hover:bg-red-100d" onClick={() => router.push("/admin/accuracy")}>
+            Back to Analyzer
           </Button>
         </div>
       ) : null}
@@ -627,7 +608,7 @@ function StatBlock(props: { label: string; value: string }) {
 function CameraIcon() {
   return (
     <svg
-      className="h-12 w-12 text-sand"
+      className="h-12 w-12 text-grey-400"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
