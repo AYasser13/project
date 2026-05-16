@@ -1,4 +1,79 @@
-"use strict";(()=>{function u(t,r){try{let e=`${t.replace(/\/+$/,"")}/api/profile/events`;fetch(e,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r),credentials:"include",keepalive:!0}).catch(()=>{})}catch{}}async function h(t,r){try{let e=`${t.replace(/\/+$/,"")}/api/profile/saved?check=${encodeURIComponent(r)}`,o=new AbortController,n=setTimeout(()=>o.abort(),2e3),i=await fetch(e,{credentials:"include",signal:o.signal});return clearTimeout(n),i.ok?(await i.json()).saved===!0:!1}catch{return!1}}async function y(t,r){try{let e=`${t.replace(/\/+$/,"")}/api/profile/saved`,o=new AbortController,n=setTimeout(()=>o.abort(),2e3),i=await fetch(e,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r),credentials:"include",signal:o.signal});return clearTimeout(n),i.ok}catch{return!1}}async function z(t,r){try{let e=`${t.replace(/\/+$/,"")}/api/profile/saved`,o=new AbortController,n=setTimeout(()=>o.abort(),2e3),i=await fetch(e,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({product_url:r}),credentials:"include",signal:o.signal});return clearTimeout(n),i.ok}catch{return!1}}async function v(t,r){let e=`${t.replace(/\/+$/,"")}/api/score`,o=new AbortController,n=setTimeout(()=>o.abort(),2e3);try{let i=await fetch(e,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r),signal:o.signal,credentials:"include"});return clearTimeout(n),i.ok?await i.json():null}catch{return clearTimeout(n),null}}function p(t,r){try{let e=`${t.replace(/\/+$/,"")}/api/events`;fetch(e,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r),credentials:"include",keepalive:!0}).catch(()=>{})}catch{}}function x(t,r){try{let e=`${t.replace(/\/+$/,"")}/api/feedback`;fetch(e,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r),credentials:"include",keepalive:!0}).catch(()=>{})}catch{}}function M(){try{let t=document.querySelectorAll('script[type="application/ld+json"]');for(let r of t){let e=r.textContent;if(!e)continue;let o=JSON.parse(e),n=b(o);if(n)return n}}catch{}return null}function b(t){if(!t||typeof t!="object")return null;if(Array.isArray(t)){for(let r of t){let e=b(r);if(e)return e}return null}return t["@type"]==="Product"||t["@type"]==="IndividualProduct"||Array.isArray(t["@type"])&&t["@type"].includes("Product")?t:t["@graph"]&&Array.isArray(t["@graph"])?b(t["@graph"]):null}function _(t){let r={store_id:t,domain:window.location.hostname,product_url:window.location.href,product_id:null,title:null,brand:null,price:null,currency:null,category:null,colors:null,available_sizes:null,material_text:null,description_text:null,size_chart_raw:null,images:null};try{let e=M();e&&Object.assign(r,F(e)),console.log("after json ld extraction -> ",r)}catch{}return r}function F(t){let r={};for(let[e,o]of Object.entries(t))o!=null&&(r[e]=o);return r}var S=`
+"use strict";(()=>{var X=Object.defineProperty;var E=(t,r)=>()=>(t&&(r=t(t=0)),r);var Y=(t,r)=>{for(var e in r)X(t,e,{get:r[e],enumerable:!0})};async function q(t,r){try{let e=await fetch(`${r}/api/feedback`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(t)});return e.ok?{ok:!0}:{ok:!1,error:`Server error: ${e.status}`}}catch(e){return console.error("[feedback] fetch failed:",e),{ok:!1,error:"Network or CORS error"}}}var N=E(()=>{"use strict"});var W={};Y(W,{renderFeedback:()=>it});function it(t){let{container:r,widgetId:e,itemId:o,hubUrl:n,onSubmitted:i,onError:a}=t,s=0,d="",m=!1,p=new Set,S=document.createElement("style");S.textContent=`
+    .wfb-wrap{font-family:system-ui,sans-serif;padding:18px;max-width:400px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;color:#111;box-sizing:border-box;margin-top:12px}
+    .wfb-title{font-size:15px;font-weight:600;margin-bottom:14px}
+    .wfb-section{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px;margin-top:12px}
+    .wfb-stars{display:flex;gap:6px;margin-bottom:4px}
+    .wfb-star{font-size:26px;cursor:pointer;color:#d1d5db;transition:color .12s;user-select:none;line-height:1}
+    .wfb-star.lit{color:#f59e0b}
+    .wfb-fit-row{display:flex;gap:8px}
+    .wfb-fit-btn{flex:1;padding:8px 4px;border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;font-size:12px;cursor:pointer;text-align:center;transition:all .15s;font-family:inherit}
+    .wfb-fit-btn:hover{background:#f3f4f6}
+    .wfb-fit-btn.sel-yes{border-color:#16a34a;background:#f0fdf4;color:#15803d;font-weight:500}
+    .wfb-fit-btn.sel-partial{border-color:#d97706;background:#fffbeb;color:#b45309;font-weight:500}
+    .wfb-fit-btn.sel-no{border-color:#dc2626;background:#fef2f2;color:#b91c1c;font-weight:500}
+    .wfb-tags{display:flex;flex-wrap:wrap;gap:6px}
+    .wfb-tag{font-size:11px;padding:4px 11px;border-radius:20px;border:1px solid #e5e7eb;background:#f9fafb;cursor:pointer;transition:all .15s;user-select:none}
+    .wfb-tag:hover{background:#f3f4f6}
+    .wfb-tag.selected{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
+    .wfb-textarea{width:100%;resize:none;border:1px solid #e5e7eb;border-radius:8px;padding:9px 11px;font-size:13px;height:76px;box-sizing:border-box;outline:none;font-family:inherit;color:#111;background:#fff;transition:border-color .15s}
+    .wfb-textarea:focus{border-color:#2563eb}
+    .wfb-footer{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+    .wfb-char{font-size:11px;color:#9ca3af}
+    .wfb-submit{background:#111;color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .15s;font-family:inherit;min-width:130px}
+    .wfb-submit:disabled{opacity:.35;cursor:not-allowed}
+    .wfb-submit:not(:disabled):hover{opacity:.8}
+    .wfb-error{margin-top:10px;font-size:12px;color:#dc2626;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px 11px;display:none}
+    .wfb-error.visible{display:block}
+    .wfb-success{text-align:center;padding:32px 16px}
+    .wfb-success-icon{font-size:36px;margin-bottom:10px}
+    .wfb-success-title{font-size:15px;font-weight:600;color:#15803d;margin-bottom:4px}
+    .wfb-success-sub{font-size:13px;color:#6b7280}
+  `;let u=document.createElement("div");u.className="wfb-wrap",u.innerHTML=`
+    <div class="wfb-title">How was your fit experience?</div>
+
+    <div class="wfb-section">Overall rating</div>
+    <div class="wfb-stars">
+      <span class="wfb-star" data-v="1">\u2605</span>
+      <span class="wfb-star" data-v="2">\u2605</span>
+      <span class="wfb-star" data-v="3">\u2605</span>
+      <span class="wfb-star" data-v="4">\u2605</span>
+      <span class="wfb-star" data-v="5">\u2605</span>
+    </div>
+
+    <div class="wfb-section">Did the item fit as predicted?</div>
+    <div class="wfb-fit-row">
+      <button class="wfb-fit-btn" data-fit="yes">\u2713 Yes, perfectly</button>
+      <button class="wfb-fit-btn" data-fit="partial">~ Partially</button>
+      <button class="wfb-fit-btn" data-fit="no">\u2717 No, it was off</button>
+    </div>
+
+    <div class="wfb-section">What went well or not?</div>
+    <div class="wfb-tags">
+      <span class="wfb-tag" data-t="Size accurate">Size accurate</span>
+      <span class="wfb-tag" data-t="Camera easy">Camera easy</span>
+      <span class="wfb-tag" data-t="Fast results">Fast results</span>
+      <span class="wfb-tag" data-t="Wrong fit">Wrong fit</span>
+      <span class="wfb-tag" data-t="Confusing steps">Confusing steps</span>
+      <span class="wfb-tag" data-t="Slow loading">Slow loading</span>
+      <span class="wfb-tag" data-t="Great UX">Great UX</span>
+    </div>
+
+    <div class="wfb-section">Comments</div>
+    <textarea class="wfb-textarea" maxlength="300" placeholder="Optional \u2014 tell us more\u2026"></textarea>
+
+    <div class="wfb-footer">
+      <span class="wfb-char">0 / 300</span>
+      <button class="wfb-submit" disabled>Send feedback</button>
+    </div>
+
+    <div class="wfb-error">Something went wrong. Please try again.</div>
+  `,r.appendChild(S),r.appendChild(u);let _=u.querySelectorAll(".wfb-star"),k=u.querySelectorAll(".wfb-fit-btn"),J=u.querySelectorAll(".wfb-tag"),x=u.querySelector(".wfb-textarea"),Z=u.querySelector(".wfb-char"),f=u.querySelector(".wfb-submit"),z=u.querySelector(".wfb-error");function P(){f.disabled=!(s>0&&d!=="")}function G(c){z.textContent=c,z.classList.add("visible")}function K(){z.classList.remove("visible")}function V(){u.innerHTML=`
+      <div class="wfb-success">
+        <div class="wfb-success-icon">\u2705</div>
+        <div class="wfb-success-title">Thank you for your feedback!</div>
+        <div class="wfb-success-sub">Your response helps us improve the fit assistant.</div>
+      </div>
+    `}_.forEach(c=>{c.addEventListener("click",()=>{s=Number(c.dataset.v),_.forEach(l=>l.classList.toggle("lit",Number(l.dataset.v)<=s)),P()})}),k.forEach(c=>{c.addEventListener("click",()=>{d=c.dataset.fit,k.forEach(l=>l.className="wfb-fit-btn"),c.classList.add(`sel-${d}`),P()})}),J.forEach(c=>{c.addEventListener("click",()=>{let l=c.dataset.t;p.has(l)?(p.delete(l),c.classList.remove("selected")):(p.add(l),c.classList.add("selected"))})}),x.addEventListener("input",()=>{Z.textContent=`${x.value.length} / 300`}),f.addEventListener("click",async()=>{if(m||f.disabled)return;m=!0,K(),f.textContent="Sending\u2026",f.disabled=!0;let c={rating:s,fit:d,tags:[...p],comment:x.value.trim(),timestamp:new Date().toISOString(),widgetId:e,itemId:o},l=await q(c,n);console.log("[feedback] result:",l),l.ok?(V(),i?.()):(m=!1,f.textContent="Send feedback",f.disabled=!1,G(l.error??"Something went wrong. Please try again."),a?.(l.error??"Unknown error"))})}var D=E(()=>{"use strict";N()});function b(t,r){try{let e=`${t.replace(/\/+$/,"")}/api/profile/events`;fetch(e,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r),credentials:"include",keepalive:!0}).catch(()=>{})}catch{}}async function T(t,r){try{let e=`${t.replace(/\/+$/,"")}/api/profile/saved?check=${encodeURIComponent(r)}`,o=new AbortController,n=setTimeout(()=>o.abort(),2e3),i=await fetch(e,{credentials:"include",signal:o.signal});return clearTimeout(n),i.ok?(await i.json()).saved===!0:!1}catch{return!1}}async function C(t,r){try{let e=`${t.replace(/\/+$/,"")}/api/profile/saved`,o=new AbortController,n=setTimeout(()=>o.abort(),2e3),i=await fetch(e,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r),credentials:"include",signal:o.signal});return clearTimeout(n),i.ok}catch{return!1}}async function A(t,r){try{let e=`${t.replace(/\/+$/,"")}/api/profile/saved`,o=new AbortController,n=setTimeout(()=>o.abort(),2e3),i=await fetch(e,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({product_url:r}),credentials:"include",signal:o.signal});return clearTimeout(n),i.ok}catch{return!1}}async function L(t,r){let e=`${t.replace(/\/+$/,"")}/api/score`,o=new AbortController,n=setTimeout(()=>o.abort(),2e3);try{let i=await fetch(e,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r),signal:o.signal,credentials:"include"});return clearTimeout(n),i.ok?await i.json():null}catch{return clearTimeout(n),null}}function y(t,r){try{let e=`${t.replace(/\/+$/,"")}/api/events`;fetch(e,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r),credentials:"include",keepalive:!0}).catch(()=>{})}catch{}}function Q(){try{let t=document.querySelectorAll('script[type="application/ld+json"]');for(let r of t){let e=r.textContent;if(!e)continue;let o=JSON.parse(e),n=w(o);if(n)return n}}catch{}return null}function w(t){if(!t||typeof t!="object")return null;if(Array.isArray(t)){for(let r of t){let e=w(r);if(e)return e}return null}return t["@type"]==="Product"||t["@type"]==="IndividualProduct"||Array.isArray(t["@type"])&&t["@type"].includes("Product")?t:t["@graph"]&&Array.isArray(t["@graph"])?w(t["@graph"]):null}function M(t){let r={store_id:t,domain:window.location.hostname,product_url:window.location.href,product_id:null,title:null,brand:null,price:null,currency:null,category:null,colors:null,available_sizes:null,material_text:null,description_text:null,size_chart_raw:null,images:null};try{let e=Q();e&&Object.assign(r,j(e)),console.log("after json ld extraction -> ",r)}catch{}return r}function j(t){let r={};for(let[e,o]of Object.entries(t))o!=null&&(r[e]=o);return r}var F=`
 :host {
   --zm-bg: #FBF7F0;
   --zm-surface: #FFFFFF;
@@ -228,11 +303,11 @@
 .zm-branding a:hover {
   text-decoration: underline;
 }
-`;function m(t,r=!1){let e=r?100-t:t;return e>=70?"#059669":e>=40?"#D97706":"#DC2626"}function s(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}function g(t,r,e=!0){let n=[{label:"Fit Score",value:t.fitScore,color:m(t.fitScore)},{label:"Risk",value:t.riskScore,color:m(t.riskScore,!0)},{label:"Match",value:t.matchScore,color:m(t.matchScore)},{label:"Final",value:t.finalScore,color:m(t.finalScore)}].map(d=>`
+`;function h(t,r=!1){let e=r?100-t:t;return e>=70?"#059669":e>=40?"#D97706":"#DC2626"}function g(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}function v(t,r,e=!0){let n=[{label:"Fit Score",value:t.fitScore,color:h(t.fitScore)},{label:"Risk",value:t.riskScore,color:h(t.riskScore,!0)},{label:"Match",value:t.matchScore,color:h(t.matchScore)},{label:"Final",value:t.finalScore,color:h(t.finalScore)}].map(p=>`
     <div class="zm-score-tile">
-      <span class="zm-score-value" style="color:${d.color}">${d.value}</span>
-      <span class="zm-score-label">${d.label}</span>
-    </div>`).join(""),i=t.explanations.map(d=>`<li>${s(d)}</li>`).join(""),a=t.recommendedSize?`<div class="zm-size-rec"><strong>Size ${s(t.recommendedSize)}</strong> recommended (${t.sizeConfidence}% confidence)</div>`:"",c=r?`<a class="zm-btn zm-btn-primary" href="${s(r)}" target="_blank" rel="noopener">Get your size match</a>`:'<button class="zm-btn zm-btn-primary" data-zm-action="sizing">Complete Sizing</button>',l='<button class="zm-btn zm-btn-save" data-zm-action="save" data-zm-saved="false">\u2661 Save</button>',f=e?'<div class="zm-branding">Powered by <a href="https://z-mall.com" target="_blank" rel="noopener">Z-Mall</a></div>':"";return`
+      <span class="zm-score-value" style="color:${p.color}">${p.value}</span>
+      <span class="zm-score-label">${p.label}</span>
+    </div>`).join(""),i=t.explanations.map(p=>`<li>${g(p)}</li>`).join(""),a=t.recommendedSize?`<div class="zm-size-rec"><strong>Size ${g(t.recommendedSize)}</strong> recommended (${t.sizeConfidence}% confidence)</div>`:"",s=r?`<a class="zm-btn zm-btn-primary" href="${g(r)}" target="_blank" rel="noopener">Get your size match</a>`:'<button class="zm-btn zm-btn-primary" data-zm-action="sizing">Complete Sizing</button>',d='<button class="zm-btn zm-btn-save" data-zm-action="save" data-zm-saved="false">\u2661 Save</button>',m=e?'<div class="zm-branding">Powered by <a href="https://z-mall.com" target="_blank" rel="noopener">Z-Mall</a></div>':"";return`
 <div class="zm-widget">
   <div class="zm-header">
     <div>
@@ -245,12 +320,12 @@
   <div class="zm-explanations"><ul>${i}</ul></div>
   ${a}
   <div class="zm-actions">
-    ${l}
+    ${d}
     <button class="zm-btn zm-btn-ghost" data-zm-action="feedback">Feedback</button>
-    ${c}
+    ${s}
   </div>
-  ${f}
-</div>`}function w(){return`
+  ${m}
+</div>`}function H(){return`
 <div class="zm-widget">
   <div class="zm-header">
     <div>
@@ -262,7 +337,7 @@
     <div class="zm-spinner"></div>
     <span>Analyzing fit&hellip;</span>
   </div>
-</div>`}function P(t,r){return`
+</div>`}function $(t,r){return`
 <div class="zm-widget">
   <div class="zm-header">
     <div>
@@ -271,12 +346,12 @@
     </div>
   </div>
   <div class="zm-error">
-    <p>${s(t)}</p>
-    <a class="zm-btn zm-btn-primary" href="${s(r)}/auth/login" target="_blank" rel="noopener">
+    <p>${g(t)}</p>
+    <a class="zm-btn zm-btn-primary" href="${g(r)}/auth/login" target="_blank" rel="noopener">
       Log in to Z-Mall
     </a>
   </div>
-</div>`}function k(t){return`
+</div>`}function O(t){return`
 <div class="zm-widget">
   <div class="zm-header">
     <div>
@@ -286,11 +361,11 @@
   </div>
   <div class="zm-error">
     <p>Complete your Size Fingerprint for personalised scores.</p>
-    <a class="zm-btn zm-btn-primary" href="${s(t)}/onboarding/camera" target="_blank" rel="noopener">
+    <a class="zm-btn zm-btn-primary" href="${g(t)}/onboarding/camera" target="_blank" rel="noopener">
       Complete Sizing
     </a>
   </div>
-</div>`}function T(t,r,e){let o=t.attachShadow({mode:"open"}),n=document.createElement("style");if(n.textContent=S,e){let c=Object.entries(e).map(([l,f])=>`${l}: ${f};`).join(`
+</div>`}function I(t,r,e){let o=t.attachShadow({mode:"open"}),n=document.createElement("style");if(n.textContent=F,e){let s=Object.entries(e).map(([d,m])=>`${d}: ${m};`).join(`
 `);n.textContent+=`
-:host { ${c} }`}o.appendChild(n);let i=document.createElement("div");i.className="zm-root",i.innerHTML=r,o.appendChild(i);function a(c){i.innerHTML=c}return{shadow:o,update:a}}var L=[/\/products?\//i,/\/p\//i,/\/item\//i,/\/dp\//i,/\/shop\/.+/i,/\/catalog\/.+\/.+/i,/\/collections?\/.+\/.+/i];function $(){let t=window.location.pathname;return L.some(r=>r.test(t))}function R(){try{let t=document.querySelectorAll('script[type="application/ld+json"]');for(let r of t){let e=r.textContent;if(e&&/"@type"\s*:\s*"Product"/i.test(e))return console.log("the product is here -> ",!0),!0}}catch{}return!1}function H(){try{let r=document.querySelector('meta[property="og:type"]')?.getAttribute("content")?.toLowerCase();return r==="product"||r==="og:product"}catch{return!1}}function O(){try{return document.querySelector('meta[property="product:price:amount"]')!==null}catch{return!1}}function A(){try{return!!(R()||H()||O()||$())}catch{return!1}}function I(){let t=document.querySelector("script[data-store-id]")??document.currentScript;if(!t)return null;let r=t.getAttribute("data-store-id"),e=t.getAttribute("data-public-key");if(!r||!e)return null;let o=t.getAttribute("data-hub-url")??W(t.getAttribute("src"));return{storeId:r,publicKey:e,hubUrl:o,theme:t.getAttribute("data-theme")??"auto",placement:t.getAttribute("data-placement")??"pdp"}}function W(t){if(!t)return window.location.origin;try{return new URL(t,window.location.href).origin}catch{return window.location.origin}}function q(t){if(t==="dark")return{"--zm-bg":"#1E1E2E","--zm-surface":"#2A2A3C","--zm-text":"#E4E4E7","--zm-muted":"#A1A1AA","--zm-border":"#3F3F50","--zm-shadow":"0 2px 6px 0 rgba(0,0,0,0.3)"};if(t==="brand")try{let e=document.querySelector('meta[name="theme-color"]')?.getAttribute("content");if(e)return{"--zm-accent":e,"--zm-accent-hover":e}}catch{}}var E="zmall-widget-root";function N(t){let r=document.getElementById(E);if(r)return r;let e=document.createElement("div");e.id=E,e.style.cssText="max-width:380px;margin:16px 0;font-size:0;line-height:0;";let o=D(t);return o&&o.parentNode?o.parentNode.insertBefore(e,o.nextSibling):document.body.appendChild(e),e}function D(t){try{let r=document.querySelector('form[action*="cart"], [data-product-form], .product-form');if(r)return r;let e=document.querySelector("[data-product-info], .product-info, .product-details, .product__info, .product-single__meta");if(e)return e;if(t?.parentElement&&t.parentElement!==document.head)return t;let o=document.querySelector("main");if(o)return o}catch{}return null}function B(t,r,e){if(!r){t.update(P("Unable to analyze \u2014 limited data available.",e));return}if(r.recommended_size===null&&r.size_confidence===0&&r.explanations.some(c=>c.toLowerCase().includes("size fingerprint"))){t.update(k(e));return}let n=r.store_plan!=="PRO",i=r.recommended_size===null&&r.risk_score>=60,a={fitScore:r.fit_score,riskScore:r.risk_score,matchScore:r.match_score,finalScore:r.final_score,recommendedSize:r.recommended_size,sizeConfidence:r.size_confidence,explanations:r.explanations};if(i){let c=encodeURIComponent(window.location.href),l=`${e}/auth/login?redirect=${c}`;t.update(g(a,l,n))}else t.update(g(a,void 0,n))}async function C(){let t=I();if(!t||!A())return;let r=document.querySelector("script[data-store-id]"),e=N(r);if(e.shadowRoot)return;let o=T(e,w(),q(t.theme)),n=_(t.storeId);console.log("the payload we want to send to the hub -> ",n),u(t.hubUrl,{event_type:"view",product_url:n.product_url,domain:n.domain,store_id:n.store_id,product_id:n.product_id,title:n.title,brand:n.brand,price:n.price,currency:n.currency,category:n.category}),p(t.hubUrl,{event_type:"impression",store_id:t.storeId,product_url:n.product_url,domain:n.domain,product_id:n.product_id,title:n.title,brand:n.brand,category:n.category});let i=Date.now(),a=await v(t.hubUrl,n),c=Date.now()-i;p(t.hubUrl,{event_type:"latency",store_id:t.storeId,product_url:n.product_url,domain:n.domain,latency_ms:c}),a&&p(t.hubUrl,{event_type:"score",store_id:t.storeId,product_url:n.product_url,domain:n.domain,product_id:n.product_id,title:n.title,brand:n.brand,category:n.category,final_score:a.final_score,fit_score:a.fit_score,risk_score:a.risk_score,match_score:a.match_score}),B(o,a,t.hubUrl),U(o,t.hubUrl,n),J(o,t.hubUrl,n),Z(o,t.hubUrl,t.storeId,n)}function U(t,r,e){try{let n=t.shadow.querySelector("[data-zm-action='save']");if(!n)return;h(r,e.product_url).then(i=>{i&&(n.setAttribute("data-zm-saved","true"),n.textContent="\u2665 Saved")}),n.addEventListener("click",()=>{n.getAttribute("data-zm-saved")==="true"?(n.setAttribute("data-zm-saved","false"),n.textContent="\u2661 Save",z(r,e.product_url),u(r,{event_type:"unsave",product_url:e.product_url,domain:e.domain,store_id:e.store_id})):(n.setAttribute("data-zm-saved","true"),n.textContent="\u2665 Saved",y(r,{product_url:e.product_url,domain:e.domain,store_id:e.store_id,product_id:e.product_id,title:e.title,brand:e.brand,price:e.price,currency:e.currency,image_url:e.images?.[0]??null,category:e.category}),u(r,{event_type:"save",product_url:e.product_url,domain:e.domain,store_id:e.store_id}))})}catch{}}function J(t,r,e){try{t.shadow.addEventListener("click",()=>{u(r,{event_type:"click",product_url:e.product_url,domain:e.domain,store_id:e.store_id}),p(r,{event_type:"click",store_id:e.store_id,product_url:e.product_url,domain:e.domain})},{once:!0})}catch{}}function Z(t,r,e,o){try{let i=t.shadow.querySelector("[data-zm-action='feedback']");if(!i)return;i.addEventListener("click",()=>{x(r,{store_id:e,product_url:o.product_url,domain:o.domain,product_id:o.product_id,title:o.title,score_helpful:!0}),i.textContent="Thanks!",i.disabled=!0})}catch{}}try{document.readyState==="loading"?document.addEventListener("DOMContentLoaded",()=>{C().catch(()=>{})}):C().catch(()=>{})}catch{}})();
+:host { ${s} }`}o.appendChild(n);let i=document.createElement("div");i.className="zm-root",i.innerHTML=r,o.appendChild(i);function a(s){i.innerHTML=s}return{shadow:o,update:a}}var tt=[/\/products?\//i,/\/p\//i,/\/item\//i,/\/dp\//i,/\/shop\/.+/i,/\/catalog\/.+\/.+/i,/\/collections?\/.+\/.+/i];function et(){let t=window.location.pathname;return tt.some(r=>r.test(t))}function rt(){try{let t=document.querySelectorAll('script[type="application/ld+json"]');for(let r of t){let e=r.textContent;if(e&&/"@type"\s*:\s*"Product"/i.test(e))return console.log("the product is here -> ",!0),!0}}catch{}return!1}function nt(){try{let r=document.querySelector('meta[property="og:type"]')?.getAttribute("content")?.toLowerCase();return r==="product"||r==="og:product"}catch{return!1}}function ot(){try{return document.querySelector('meta[property="product:price:amount"]')!==null}catch{return!1}}function R(){try{return!!(rt()||nt()||ot()||et())}catch{return!1}}function at(){let t=document.querySelector("script[data-store-id]")??document.currentScript;if(!t)return null;let r=t.getAttribute("data-store-id"),e=t.getAttribute("data-public-key");if(!r||!e)return null;let o=t.getAttribute("data-hub-url")??st(t.getAttribute("src"));return{storeId:r,publicKey:e,hubUrl:o,theme:t.getAttribute("data-theme")??"auto",placement:t.getAttribute("data-placement")??"pdp"}}function st(t){if(!t)return window.location.origin;try{return new URL(t,window.location.href).origin}catch{return window.location.origin}}function ct(t){if(t==="dark")return{"--zm-bg":"#1E1E2E","--zm-surface":"#2A2A3C","--zm-text":"#E4E4E7","--zm-muted":"#A1A1AA","--zm-border":"#3F3F50","--zm-shadow":"0 2px 6px 0 rgba(0,0,0,0.3)"};if(t==="brand")try{let e=document.querySelector('meta[name="theme-color"]')?.getAttribute("content");if(e)return{"--zm-accent":e,"--zm-accent-hover":e}}catch{}}var U="zmall-widget-root";function lt(t){let r=document.getElementById(U);if(r)return r;let e=document.createElement("div");e.id=U,e.style.cssText="max-width:380px;margin:16px 0;font-size:0;line-height:0;";let o=dt(t);return o&&o.parentNode?o.parentNode.insertBefore(e,o.nextSibling):document.body.appendChild(e),e}function dt(t){try{let r=document.querySelector('form[action*="cart"], [data-product-form], .product-form');if(r)return r;let e=document.querySelector("[data-product-info], .product-info, .product-details, .product__info, .product-single__meta");if(e)return e;if(t?.parentElement&&t.parentElement!==document.head)return t;let o=document.querySelector("main");if(o)return o}catch{}return null}function ut(t,r,e){if(!r){t.update($("Unable to analyze \u2014 limited data available.",e));return}if(r.recommended_size===null&&r.size_confidence===0&&r.explanations.some(s=>s.toLowerCase().includes("size fingerprint"))){t.update(O(e));return}let n=r.store_plan!=="PRO",i=r.recommended_size===null&&r.risk_score>=60,a={fitScore:r.fit_score,riskScore:r.risk_score,matchScore:r.match_score,finalScore:r.final_score,recommendedSize:r.recommended_size,sizeConfidence:r.size_confidence,explanations:r.explanations};if(i){let s=encodeURIComponent(window.location.href),d=`${e}/auth/login?redirect=${s}`;t.update(v(a,d,n))}else t.update(v(a,void 0,n))}async function B(){let t=at();if(!t||!R())return;let r=document.querySelector("script[data-store-id]"),e=lt(r);if(e.shadowRoot)return;let o=I(e,H(),ct(t.theme)),n=M(t.storeId);console.log("the payload we want to send to the hub -> ",n),b(t.hubUrl,{event_type:"view",product_url:n.product_url,domain:n.domain,store_id:n.store_id,product_id:n.product_id,title:n.title,brand:n.brand,price:n.price,currency:n.currency,category:n.category}),y(t.hubUrl,{event_type:"impression",store_id:t.storeId,product_url:n.product_url,domain:n.domain,product_id:n.product_id,title:n.title,brand:n.brand,category:n.category});let i=Date.now(),a=await L(t.hubUrl,n),s=Date.now()-i;y(t.hubUrl,{event_type:"latency",store_id:t.storeId,product_url:n.product_url,domain:n.domain,latency_ms:s}),a&&y(t.hubUrl,{event_type:"score",store_id:t.storeId,product_url:n.product_url,domain:n.domain,product_id:n.product_id,title:n.title,brand:n.brand,category:n.category,final_score:a.final_score,fit_score:a.fit_score,risk_score:a.risk_score,match_score:a.match_score}),ut(o,a,t.hubUrl),pt(o,t.hubUrl,n),mt(o,t.hubUrl,n),ft(o,t.hubUrl,t.storeId,n)}function pt(t,r,e){try{let n=t.shadow.querySelector("[data-zm-action='save']");if(!n)return;T(r,e.product_url).then(i=>{i&&(n.setAttribute("data-zm-saved","true"),n.textContent="\u2665 Saved")}),n.addEventListener("click",()=>{n.getAttribute("data-zm-saved")==="true"?(n.setAttribute("data-zm-saved","false"),n.textContent="\u2661 Save",A(r,e.product_url),b(r,{event_type:"unsave",product_url:e.product_url,domain:e.domain,store_id:e.store_id})):(n.setAttribute("data-zm-saved","true"),n.textContent="\u2665 Saved",C(r,{product_url:e.product_url,domain:e.domain,store_id:e.store_id,product_id:e.product_id,title:e.title,brand:e.brand,price:e.price,currency:e.currency,image_url:e.images?.[0]??null,category:e.category}),b(r,{event_type:"save",product_url:e.product_url,domain:e.domain,store_id:e.store_id}))})}catch{}}function mt(t,r,e){try{t.shadow.addEventListener("click",()=>{b(r,{event_type:"click",product_url:e.product_url,domain:e.domain,store_id:e.store_id}),y(r,{event_type:"click",store_id:e.store_id,product_url:e.product_url,domain:e.domain})},{once:!0})}catch{}}function ft(t,r,e,o){try{let n=t.shadow,i=n.querySelector("[data-zm-action='feedback']");if(!i)return;i.addEventListener("click",()=>{i.style.display="none";let a=document.createElement("div");n.appendChild(a),Promise.resolve().then(()=>(D(),W)).then(({renderFeedback:s})=>{s({container:a,widgetId:e,itemId:o.product_id??void 0,hubUrl:r,onSubmitted:()=>console.log("[widget] feedback submitted"),onError:d=>console.error("[widget] feedback error:",d)})})})}catch{}}try{document.readyState==="loading"?document.addEventListener("DOMContentLoaded",()=>{B().catch(()=>{})}):B().catch(()=>{})}catch{}})();
 //# sourceMappingURL=widget.js.map

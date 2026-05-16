@@ -1,49 +1,63 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '~/server/db/client';
 
-import { StoreFeedbackRequest } from "@zmall/shared";
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
 
-import { prisma } from "~/server/db/client";
-import { isTableMissing, TABLE_MISSING_RESPONSE } from "~/server/db/errors";
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS });
+}
 
-export async function POST(request: Request) {
-  let body: unknown;
+export async function POST(req: NextRequest) {
   try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
+    const body = await req.json();
 
-  const parsed = StoreFeedbackRequest.safeParse(body);
-  if (!parsed.success) {
-    const firstIssue = parsed.error.issues[0];
-    return NextResponse.json(
-      { error: firstIssue?.message ?? "Validation failed" },
-      { status: 400 },
-    );
-  }
+    if (!body.rating || !body.fit || !body.widgetId) {
+      return NextResponse.json(
+        { ok: false, error: 'Missing required fields' },
+        { status: 400, headers: CORS }
+      );
+    }
 
-  const d = parsed.data;
-
-  try {
-    const fb = await prisma.storeFeedback.create({
+    await prisma.storeFeedback.create({
       data: {
-        storeId: d.store_id,
-        productUrl: d.product_url,
-        domain: d.domain,
-        productId: d.product_id ?? null,
-        title: d.title ?? null,
-        scoreHelpful: d.score_helpful ?? null,
-        fitResult: d.fit_result ?? null,
-        selectedSize: d.selected_size ?? null,
-        notes: d.notes ?? null,
+        storeId:    body.widgetId,
+        productUrl: body.itemId ?? 'unknown',
+        domain:     'widget',
+        productId:  body.itemId ?? null,
+        rating:     body.rating,
+        fit:        body.fit,
+        tags:       body.tags ?? [],
+        comment:    body.comment ?? null,
       },
     });
 
-    return NextResponse.json({ id: fb.id, ok: true });
+    return NextResponse.json({ ok: true }, { headers: CORS });
   } catch (err) {
-    if (isTableMissing(err)) {
-      return NextResponse.json(TABLE_MISSING_RESPONSE, { status: 503 });
-    }
-    throw err;
+    console.error('[feedback] POST error:', err);
+    return NextResponse.json(
+      { ok: false, error: 'Internal server error' },
+      { status: 500, headers: CORS }
+    );
+  }
+}
+
+export async function GET() {
+  try {
+    const entries = await prisma.storeFeedback.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+
+    return NextResponse.json({ ok: true, entries }, { headers: CORS });
+  } catch (err) {
+    console.error('[feedback] GET error:', err);
+    return NextResponse.json(
+      { ok: false, error: 'Internal server error' },
+      { status: 500, headers: CORS }
+    );
   }
 }

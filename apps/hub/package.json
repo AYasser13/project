@@ -37,6 +37,7 @@
     "@zmall/prettier-config": "workspace:*",
     "@zmall/tailwind-config": "workspace:*",
     "@zmall/tsconfig": "workspace:*",
+    "dotenv": "^17.4.2",
     "dotenv-cli": "^10.0.0",
     "eslint": "catalog:",
     "jiti": "^2.5.1",

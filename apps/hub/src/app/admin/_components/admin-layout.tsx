@@ -11,6 +11,7 @@ const navItems = [
   { href: "/admin/users", label: "Users", icon: UsersIcon },
   { href: "/admin/stores", label: "Stores", icon: StoresIcon },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: SubIcon },
+  { href: "/admin/feedback", label: "Feedback", icon: FeedbackIcon },
   { href: "/admin/settings", label: "Settings", icon: GearIcon },
 ];
 
@@ -132,6 +133,17 @@ function StoresIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+/////////////////////
+function FeedbackIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M2 2h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H5l-3 3V3a1 1 0 0 1 1-1z" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+
+
 
 function SubIcon({ className }: { className?: string }) {
   return (

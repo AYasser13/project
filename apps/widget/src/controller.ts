@@ -20,6 +20,9 @@ import {
   buildNoFingerprintHTML,
 } from "./renderer/template";
 
+////////
+import { renderFeedback } from "./renderer/feedbackRenderer";
+
 export interface WidgetConfig {
   storeId: string;
   publicKey: string;
@@ -134,9 +137,11 @@ export async function runWidget(
     if (result.ok) {
       if (hasNoFingerprint(result)) {
         handle.update(buildNoFingerprintHTML(config.hubUrl));
-      } else {
-        handle.update(buildWidgetHTML(scoreResponseToWidgetData(result.data)));
-      }
+      }   else {
+  handle.update(buildWidgetHTML(scoreResponseToWidgetData(result.data)));
+
+  
+}
     } else {
       handle.update(buildErrorHTML(result.error, config.hubUrl));
     }

@@ -192,17 +192,19 @@ model StoreEvent {
 }
 
 model StoreFeedback {
-  id              String   @id @default(cuid())
-  storeId         String   @map("store_id")
-  productUrl      String   @map("product_url")
-  domain          String
-  productId       String?  @map("product_id")
-  title           String?
-  scoreHelpful    Boolean? @map("score_helpful")
-  fitResult       String?  @map("fit_result")
-  selectedSize    String?  @map("selected_size")
-  notes           String?
-  createdAt       DateTime @default(now()) @map("created_at")
+  id           String   @id @default(cuid())
+  storeId      String   @map("store_id")
+  productUrl   String   @map("product_url")
+  domain       String
+  productId    String?  @map("product_id")
+  title        String?
+  rating       Int
+  fit          String
+  tags         String[]
+  comment      String?
+  scoreHelpful Boolean? @map("score_helpful")
+  selectedSize String?  @map("selected_size")
+  createdAt    DateTime @default(now()) @map("created_at")
 
   @@index([storeId, createdAt])
   @@map("store_feedbacks")

@@ -380,7 +380,7 @@ function wireClickTracking(
     /* silent */
   }
 }
-
+///////////////////////
 function wireFeedbackButton(
   handle: WidgetHandle,
   hubUrl: string,
@@ -393,16 +393,24 @@ function wireFeedbackButton(
     if (!btn) return;
 
     btn.addEventListener("click", () => {
-      emitFeedback(hubUrl, {
-        store_id: storeId,
-        product_url: payload.product_url,
-        domain: payload.domain,
-        product_id: payload.product_id,
-        title: payload.title,
-        score_helpful: true,
+      // hide the button
+      btn.style.display = 'none';
+
+      // create a container for the feedback form inside the shadow root
+      const feedbackEl = document.createElement('div');
+      shadow.appendChild(feedbackEl);
+
+      // render the full feedback form
+      import('../renderer/feedbackRenderer').then(({ renderFeedback }) => {
+        renderFeedback({
+          container: feedbackEl,
+          widgetId: storeId,
+          itemId: payload.product_id ?? undefined,
+          hubUrl: hubUrl,
+          onSubmitted: () => console.log('[widget] feedback submitted'),
+          onError: (err) => console.error('[widget] feedback error:', err),
+        });
       });
-      btn.textContent = "Thanks!";
-      btn.disabled = true;
     });
   } catch {
     /* silent */
