@@ -12,8 +12,8 @@ const navItems = [
   { href: "/admin/stores", label: "Stores", icon: StoresIcon },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: SubIcon },
   { href: "/admin/feedback", label: "Feedback", icon: FeedbackIcon },
-  { href: "/admin/settings", label: "Settings", icon: GearIcon },
   { href: "/admin/accuracy", label: "Accuracy", icon: TargetIcon },
+  { href: "/admin/settings", label: "Settings", icon: GearIcon },
 ];
 
 export function AdminLayout(props: { children: React.ReactNode }) {

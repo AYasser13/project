@@ -60,11 +60,14 @@ export function CameraCapture() {
 
   // Auto-capture: track consecutive high-confidence frames
   const AUTO_CAPTURE_THRESHOLD = 0.7;
-  const AUTO_CAPTURE_RESET_THRESHOLD = 0.55;
   const AUTO_CAPTURE_DURATION_MS = 5000;
+  const AUTO_CAPTURE_RESET_THRESHOLD = 0.55; // hysteresis: only reset if confidence drops below this
   const stableStartRef = useRef<number | null>(null);
-  const [autoProgress, setAutoProgress] = useState(0);
+  const [autoVisible, setAutoVisible] = useState(false);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const countdownTextRef = useRef<HTMLSpanElement>(null);
   const autoCapturedRef = useRef(false);
+  const missedFramesRef = useRef(0);
 
   // Cleanup on unmount: stop camera, close landmarker, cancel RAF
   useEffect(() => {
@@ -96,8 +99,10 @@ export function CameraCapture() {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = 0;
     stableStartRef.current = null;
-    setAutoProgress(0);
+    setAutoVisible(false);
+    if (progressBarRef.current) { progressBarRef.current.style.transition = 'none'; progressBarRef.current.style.width = '0%'; }
     autoCapturedRef.current = false;
+    missedFramesRef.current = 0;
 
     let lastTs = -1;
     const detect = () => {
@@ -124,6 +129,7 @@ export function CameraCapture() {
       if (ctx) {
         const lms = result.landmarks[0] as Landmark[] | undefined;
         if (lms && lms.length >= 33) {
+          missedFramesRef.current = 0;
           lastLandmarksRef.current = lms;
           drawSkeleton(ctx, lms, c.width, c.height);
           const m = deriveMeasurements(lms);
@@ -136,26 +142,39 @@ export function CameraCapture() {
           if (m.confidence >= AUTO_CAPTURE_THRESHOLD && !autoCapturedRef.current) {
             if (stableStartRef.current === null) {
               stableStartRef.current = now;
+              setAutoVisible(true);
+              // rAF ensures the element is mounted before we write styles
+              requestAnimationFrame(() => {
+                if (progressBarRef.current) {
+                  progressBarRef.current.style.transition = `width ${AUTO_CAPTURE_DURATION_MS}ms linear`;
+                  progressBarRef.current.style.width = '100%';
+                }
+              });
             }
             const elapsed = now - stableStartRef.current;
-            const pct = Math.min(elapsed / AUTO_CAPTURE_DURATION_MS, 1);
-            setAutoProgress(pct);
+            const secsLeft = Math.max(0, Math.ceil((AUTO_CAPTURE_DURATION_MS - elapsed) / 1000));
+            if (countdownTextRef.current) countdownTextRef.current.textContent = `Auto-capture in ${secsLeft}s`;
 
             if (elapsed >= AUTO_CAPTURE_DURATION_MS) {
               autoCapturedRef.current = true;
-              triggerAutoCapture();
+              setTimeout(() => triggerAutoCapture(), 400);
               return;
             }
           } else if (m.confidence < AUTO_CAPTURE_RESET_THRESHOLD) {
             stableStartRef.current = null;
-            setAutoProgress(0);
+            setAutoVisible(false);
+            if (progressBarRef.current) { progressBarRef.current.style.transition = 'none'; progressBarRef.current.style.width = '0%'; }
           }
         } else {
-          ctx.clearRect(0, 0, c.width, c.height);
-          lastLandmarksRef.current = null;
-          setConfidence(0);
-          stableStartRef.current = null;
-          setAutoProgress(0);
+          missedFramesRef.current += 1;
+          if (missedFramesRef.current > 8) {
+            ctx.clearRect(0, 0, c.width, c.height);
+            lastLandmarksRef.current = null;
+            setConfidence(0);
+            stableStartRef.current = null;
+            setAutoVisible(false);
+            if (progressBarRef.current) { progressBarRef.current.style.transition = 'none'; progressBarRef.current.style.width = '0%'; }
+          }
         }
       }
 
@@ -326,7 +345,8 @@ export function CameraCapture() {
     setSaveError(null);
     skinEstimatorRef.current.reset();
     stableStartRef.current = null;
-    setAutoProgress(0);
+    setAutoVisible(false);
+    if (progressBarRef.current) { progressBarRef.current.style.transition = 'none'; progressBarRef.current.style.width = '0%'; }
     autoCapturedRef.current = false;
     if (!landmarkerRef.current) return;
     setState("streaming");
@@ -351,8 +371,8 @@ export function CameraCapture() {
     confidence >= 0.7
       ? "bg-emerald-500"
       : confidence >= 0.4
-        ? "bg-red-500"
-        : "bg-red-500";
+        ? "bg-amber-500"
+        : "bg-red-400";
 
   const confLabel =
     confidence >= 0.7 ? "Good" : confidence >= 0.4 ? "Fair" : "Low";
@@ -362,7 +382,7 @@ export function CameraCapture() {
   return (
     <div className="flex flex-1 flex-col gap-4">
       {/* Camera viewport */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[14px] border-2 border-red-200 bg-white">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[14px] border-2 border-gray-200 bg-white">
         {/* Video + canvas are always mounted to avoid re-init */}
         <video
           ref={videoRef}
@@ -451,30 +471,29 @@ export function CameraCapture() {
                   {Math.round(confidence * 100)}%
                 </span>
               </div>
-              <div className="mt-1 h-1.5 rounded-full bg-gray-300">
+              <div className="mt-1 h-1.5 rounded-full bg-sand">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${confColor}`}
                   style={{ width: `${confidence * 100}%` }}
                 />
               </div>
-              {autoProgress > 0 && (
-                <div className="mt-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-pink-700">
-                      Auto-capture in {Math.max(0, Math.ceil(5 - autoProgress * 5))}s
-                    </span>
-                    <span className="text-emerald-600">
-                      {Math.round(autoProgress * 100)}%
-                    </span>
-                  </div>
-                  <div className="mt-1 h-1.5 rounded-full bg-emerald-100">
-                    <div
-                      className="h-full rounded-full bg-purple-500 transition-all duration-75"
-                      style={{ width: `${autoProgress * 100}%` }}
-                    />
-                  </div>
+              <div
+                className="mt-2 overflow-hidden"
+                style={{ maxHeight: autoVisible ? "40px" : "0px", transition: "max-height 0.15s ease", opacity: autoVisible ? 1 : 0 }}
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span ref={countdownTextRef} className="font-medium text-emerald-700">
+                    Auto-capture in 5s
+                  </span>
                 </div>
-              )}
+                <div className="mt-1 h-1.5 rounded-full bg-emerald-100">
+                  <div
+                    ref={progressBarRef}
+                    className="h-full rounded-full bg-emerald-500"
+                    style={{ width: "0%" }}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -506,7 +525,7 @@ export function CameraCapture() {
 
       {state === "idle" || state === "error" ? (
         <div className="flex gap-3 ">
-          <Button variant="ghost" className="hover:bg-red-100d" onClick={() => router.push("/admin/accuracy")}>
+          <Button variant="ghost" className="hover:bg-red-100" onClick={() => router.push("/admin/accuracy")}>
             Back to Analyzer
           </Button>
         </div>
@@ -584,10 +603,10 @@ function ReviewCard(props: {
         )}
 
         <div className="flex gap-3">
-          <Button className="flex-1" onClick={onSave} disabled={saving}>
+          <Button className="flex-1 bg-red-700 hover:bg-red-800" onClick={onSave} disabled={saving}>
             {saving ? "Saving…" : "Save & Continue"}
           </Button>
-          <Button variant="ghost" onClick={onRetake} disabled={saving}>
+          <Button variant="ghost" className="hover:bg-red-100" onClick={onRetake} disabled={saving}>
             Retake
           </Button>
         </div>
@@ -598,7 +617,7 @@ function ReviewCard(props: {
 
 function StatBlock(props: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-sand bg-ivory px-3 py-2">
+    <div className="rounded-lg border border-gray-300 bg-gray-50 px-3 py-2">
       <p className="text-xs text-slate">{props.label}</p>
       <p className="text-sm font-semibold text-navy">{props.value}</p>
     </div>
@@ -608,7 +627,7 @@ function StatBlock(props: { label: string; value: string }) {
 function CameraIcon() {
   return (
     <svg
-      className="h-12 w-12 text-grey-400"
+      className="h-12 w-12 text-red-300"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
