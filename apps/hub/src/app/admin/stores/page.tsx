@@ -133,7 +133,7 @@ export default function AdminStoresPage() {
                     <th className="pb-3 pr-4">Store</th>
                     <th className="pb-3 pr-4">Owner</th>
                     <th className="pb-3 pr-4">Plan</th>
-                    <th className="pb-3 pr-4">Status</th>
+                    {/* <th className="pb-3 pr-4">Status</th> */}
                     <th className="pb-3 pr-4">Domains</th>
                     <th className="pb-3 pr-4">Created</th>
                     <th className="pb-3">Actions</th>
@@ -157,9 +157,9 @@ export default function AdminStoresPage() {
                       <td className="py-3 pr-4">
                         <PlanBadge plan={s.plan} />
                       </td>
-                      <td className="py-3 pr-4">
+                      {/* <td className="py-3 pr-4">
                         <StatusBadge status={s.subscription_status} />
-                      </td>
+                      </td> */}
                       <td className="py-3 pr-4 text-gray-600">
                         {s.domain_count}
                       </td>
@@ -178,7 +178,7 @@ export default function AdminStoresPage() {
                               ? "Downgrade"
                               : "Upgrade"}
                           </Button>
-                          {s.subscription_status !== "ACTIVE" && (
+                          {/* {s.subscription_status !== "ACTIVE" && (
                             <Button
                               variant="primary"
                               size="sm"
@@ -208,7 +208,7 @@ export default function AdminStoresPage() {
                             >
                               Cancel
                             </Button>
-                          )}
+                          )} */}
                         </div>
                       </td>
                     </tr>

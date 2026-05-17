@@ -10,15 +10,26 @@ const navItems = [
   { href: "/admin/dashboard", label: "Dashboard", icon: DashIcon },
   { href: "/admin/users", label: "Users", icon: UsersIcon },
   { href: "/admin/stores", label: "Stores", icon: StoresIcon },
+  { href: "/admin/upgrade-requests", label: "Upgrade Requests", icon: UpgradeIcon, badge: true },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: SubIcon },
-  { href: "/admin/feedback", label: "Feedback", icon: FeedbackIcon },
+  { href: "/admin/feedback", label: "Feedback", icon: ChatIcon },
   { href: "/admin/accuracy", label: "Accuracy", icon: TargetIcon },
-  { href: "/admin/settings", label: "Settings", icon: GearIcon },
+  { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ];
 
 export function AdminLayout(props: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [upgradeCount, setUpgradeCount] = useState(0);
+
+  useEffect(() => {
+    void fetch("/api/admin/upgrade-requests")
+      .then((r) => r.ok ? r.json() : null)
+      .then((d: { requests: unknown[] } | null) => {
+        if (d) setUpgradeCount(d.requests.length);
+      })
+      .catch(() => null);
+  }, [pathname]);
   const [adminName, setAdminName] = useState("Admin");
 
   useEffect(() => {
@@ -64,7 +75,12 @@ export function AdminLayout(props: { children: React.ReactNode }) {
                 )}
               >
                 <item.icon className="h-4 w-4 shrink-0" />
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {item.badge && upgradeCount > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white">
+                    {upgradeCount}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -127,6 +143,15 @@ function UsersIcon({ className }: { className?: string }) {
   );
 }
 
+function UpgradeIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M8 12V4M4.5 7.5 8 4l3.5 3.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2 13h12" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function StoresIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -134,17 +159,6 @@ function StoresIcon({ className }: { className?: string }) {
     </svg>
   );
 }
-/////////////////////
-function FeedbackIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-      <path d="M2 2h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H5l-3 3V3a1 1 0 0 1 1-1z" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-
-
 
 function SubIcon({ className }: { className?: string }) {
   return (
@@ -155,13 +169,22 @@ function SubIcon({ className }: { className?: string }) {
   );
 }
 
-function GearIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-      <circle cx="8" cy="8" r="2.5" />
-      <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5L13 13M3 13l1.5-1.5M11.5 4.5L13 3" />
+function SettingsIcon({ className }: { className?: string }) {
+ return (
+    <svg
+      className={className}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    >
+      <path
+        d="M6.5 1.5h3l.5 1.5a4.5 4.5 0 0 1 1.1.65l1.55-.4 1.5 2.6-1.2 1.1a4.6 4.6 0 0 1 0 1.1l1.2 1.1-1.5 2.6-1.55-.4A4.5 4.5 0 0 1 10 12l-.5 1.5h-3L6 12a4.5 4.5 0 0 1-1.1-.65l-1.55.4-1.5-2.6 1.2-1.1a4.6 4.6 0 0 1 0-1.1l-1.2-1.1 1.5-2.6 1.55.4A4.5 4.5 0 0 1 6 3.5Z"
+        strokeLinejoin="round"
+      />
+      <circle cx="8" cy="7.5" r="2" />
     </svg>
-  );
+ )
 }
 
 function TargetIcon({ className }: { className?: string }) {
@@ -171,6 +194,31 @@ function TargetIcon({ className }: { className?: string }) {
       <circle cx="8" cy="8" r="3.5" />
       <circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" />
       <path d="M8 1.5V4M8 12v2.5M1.5 8H4M12 8h2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ChatIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    >
+      {/* Chat bubble */}
+      <path
+        d="M3 4.5C3 3.12 4.12 2 5.5 2h5C11.88 2 13 3.12 13 4.5v3C13 8.88 11.88 10 10.5 10H8l-3 3v-3H5.5C4.12 10 3 8.88 3 7.5v-3Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Message lines */}
+      <path
+        d="M5.5 5.5h5M5.5 7.5h3.5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

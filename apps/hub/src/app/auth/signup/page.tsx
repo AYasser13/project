@@ -36,6 +36,15 @@ export default function SignupPage() {
     
 
     try {
+      if (mode === "store") {
+        const domain = (form.get("domain") as string).trim();
+        if (!isValidDomain(domain)) {
+          setError("Please enter a valid domain (e.g. mystore.com)");
+          setLoading(false);
+          return;
+        }
+      }
+
       const signupRes = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -50,12 +59,6 @@ export default function SignupPage() {
       if (mode === "store") {
         const storeName = (form.get("store-name") as string).trim();
         const domain = (form.get("domain") as string).trim();
-
-        if (!isValidDomain(domain)) {
-          setError("Please enter a valid domain (e.g. mystore.com)");
-          setLoading(false);
-          return;
-        }
 
         const storeRes = await fetch("/api/store/create", {
           method: "POST",

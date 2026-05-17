@@ -65,6 +65,7 @@ model Store {
 
   domains             StoreDomain[]
   integrationSettings StoreIntegrationSettings?
+  upgradeRequests     UpgradeRequest[]
 
   @@map("stores")
 }
@@ -202,6 +203,8 @@ model StoreFeedback {
   fit          String
   tags         String[]
   comment      String?
+  notes        String?
+  fitResult    String?  @map("fit_result")
   scoreHelpful Boolean? @map("score_helpful")
   selectedSize String?  @map("selected_size")
   createdAt    DateTime @default(now()) @map("created_at")
@@ -236,4 +239,13 @@ model AuditLog {
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@map("audit_logs")
+}
+
+model UpgradeRequest {
+  id        String   @id @default(cuid())
+  storeId   String   @map("store_id")
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("upgrade_requests")
 }
