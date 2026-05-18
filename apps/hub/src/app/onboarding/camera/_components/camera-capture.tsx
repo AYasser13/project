@@ -40,34 +40,60 @@ interface CapturedData {
   skinTone: SkinToneResult | null;
 }
 
+// FIX (Bug 6): how many recent high-confidence frames to keep for averaging.
+// At ~30 fps the auto-capture window (5 s) easily produces this many frames;
+// averaging eliminates the per-frame landmark jitter that was producing
+// inconsistent ratio values.
+const LANDMARK_BUFFER_SIZE = 12;
+
+/**
+ * Element-wise mean of a list of landmark arrays.
+ * Returns null if the buffer is empty.
+ */
+function averageLandmarks(buffer: Landmark[][]): Landmark[] | null {
+  if (buffer.length === 0) return null;
+  const n = buffer.length;
+  const count = buffer[0]!.length;
+  return Array.from({ length: count }, (_, idx) => ({
+    x:          buffer.reduce((s, lms) => s + (lms[idx]?.x          ?? 0), 0) / n,
+    y:          buffer.reduce((s, lms) => s + (lms[idx]?.y          ?? 0), 0) / n,
+    z:          buffer.reduce((s, lms) => s + (lms[idx]?.z          ?? 0), 0) / n,
+    visibility: buffer.reduce((s, lms) => s + (lms[idx]?.visibility ?? 0), 0) / n,
+  }));
+}
+
 export function CameraCapture() {
   const router = useRouter();
 
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const videoRef   = useRef<HTMLVideoElement>(null);
+  const canvasRef  = useRef<HTMLCanvasElement>(null);
+  const streamRef  = useRef<MediaStream | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const landmarkerRef = useRef<any>(null);
-  const rafRef = useRef<number>(0);
+  const landmarkerRef    = useRef<any>(null);
+  const rafRef           = useRef<number>(0);
   const lastLandmarksRef = useRef<Landmark[] | null>(null);
   const skinEstimatorRef = useRef(createSkinToneEstimator(5));
 
-  const [state, setState] = useState<CameraState>("idle");
-  const [error, setError] = useState<string | null>(null);
+  // FIX (Bug 6): rolling buffer of high-confidence landmark sets, averaged
+  // at capture time for stable measurements.
+  const landmarkBufferRef = useRef<Landmark[][]>([]);
+
+  const [state, setState]           = useState<CameraState>("idle");
+  const [error, setError]           = useState<string | null>(null);
   const [confidence, setConfidence] = useState(0);
-  const [captured, setCaptured] = useState<CapturedData | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [captured, setCaptured]     = useState<CapturedData | null>(null);
+  const [saveError, setSaveError]   = useState<string | null>(null);
 
   // Auto-capture: track consecutive high-confidence frames
-  const AUTO_CAPTURE_THRESHOLD = 0.7;
-  const AUTO_CAPTURE_DURATION_MS = 5000;
+  const AUTO_CAPTURE_THRESHOLD       = 0.7;
+  const AUTO_CAPTURE_DURATION_MS     = 5000;
   const AUTO_CAPTURE_RESET_THRESHOLD = 0.55; // hysteresis: only reset if confidence drops below this
-  const stableStartRef = useRef<number | null>(null);
+  const stableStartRef    = useRef<number | null>(null);
   const [autoVisible, setAutoVisible] = useState(false);
-  const progressBarRef = useRef<HTMLDivElement>(null);
-  const countdownTextRef = useRef<HTMLSpanElement>(null);
-  const autoCapturedRef = useRef(false);
-  const missedFramesRef = useRef(0);
+  const progressBarRef    = useRef<HTMLDivElement>(null);
+  const countdownTextRef  = useRef<HTMLSpanElement>(null);
+  const autoCapturedRef   = useRef(false);
+  const missedFramesRef   = useRef(0);
 
   // Cleanup on unmount: stop camera, close landmarker, cancel RAF
   useEffect(() => {
@@ -85,7 +111,8 @@ export function CameraCapture() {
     rafRef.current = 0;
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
-    lastLandmarksRef.current = null;
+    lastLandmarksRef.current  = null;
+    landmarkBufferRef.current = [];
     setConfidence(0);
     const c = canvasRef.current;
     if (c) {
@@ -98,23 +125,27 @@ export function CameraCapture() {
   function startDetectionLoop() {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = 0;
-    stableStartRef.current = null;
+    stableStartRef.current    = null;
+    landmarkBufferRef.current = []; // FIX (Bug 6): clear buffer on loop restart
     setAutoVisible(false);
-    if (progressBarRef.current) { progressBarRef.current.style.transition = 'none'; progressBarRef.current.style.width = '0%'; }
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transition = "none";
+      progressBarRef.current.style.width = "0%";
+    }
     autoCapturedRef.current = false;
     missedFramesRef.current = 0;
 
     let lastTs = -1;
     const detect = () => {
-      const v = videoRef.current;
-      const c = canvasRef.current;
+      const v  = videoRef.current;
+      const c  = canvasRef.current;
       const lm = landmarkerRef.current;
       if (!v || !c || !lm || v.readyState < 2) {
         rafRef.current = requestAnimationFrame(detect);
         return;
       }
 
-      if (c.width !== v.videoWidth) c.width = v.videoWidth;
+      if (c.width  !== v.videoWidth)  c.width  = v.videoWidth;
       if (c.height !== v.videoHeight) c.height = v.videoHeight;
 
       const now = performance.now();
@@ -129,13 +160,28 @@ export function CameraCapture() {
       if (ctx) {
         const lms = result.landmarks[0] as Landmark[] | undefined;
         if (lms && lms.length >= 33) {
-          missedFramesRef.current = 0;
+          missedFramesRef.current  = 0;
           lastLandmarksRef.current = lms;
           drawSkeleton(ctx, lms, c.width, c.height);
           const m = deriveMeasurements(lms);
           setConfidence(m.confidence);
+
           if (m.confidence >= 0.4) {
             skinEstimatorRef.current.sample(v, lms);
+          }
+
+          // FIX (Bug 6): accumulate high-confidence frames in the rolling
+          // buffer. Capture (manual or auto) consumes the averaged buffer
+          // rather than a single noisy frame.
+          if (m.confidence >= AUTO_CAPTURE_THRESHOLD) {
+            landmarkBufferRef.current.push(lms);
+            if (landmarkBufferRef.current.length > LANDMARK_BUFFER_SIZE) {
+              landmarkBufferRef.current.shift();
+            }
+          } else if (m.confidence < AUTO_CAPTURE_RESET_THRESHOLD) {
+            // Confidence dropped — discard stale frames so they can't
+            // pollute a future capture after the person re-positions.
+            landmarkBufferRef.current = [];
           }
 
           // Auto-capture: track consecutive high-confidence detections
@@ -146,13 +192,15 @@ export function CameraCapture() {
               requestAnimationFrame(() => {
                 if (progressBarRef.current) {
                   progressBarRef.current.style.transition = `width ${AUTO_CAPTURE_DURATION_MS}ms linear`;
-                  progressBarRef.current.style.width = '100%';
+                  progressBarRef.current.style.width = "100%";
                 }
               });
             }
-            const elapsed = now - stableStartRef.current;
+            const elapsed  = now - stableStartRef.current;
             const secsLeft = Math.max(0, Math.ceil((AUTO_CAPTURE_DURATION_MS - elapsed) / 1000));
-            if (countdownTextRef.current) countdownTextRef.current.textContent = `Auto-capture in ${secsLeft}s`;
+            if (countdownTextRef.current) {
+              countdownTextRef.current.textContent = `Auto-capture in ${secsLeft}s`;
+            }
 
             if (elapsed >= AUTO_CAPTURE_DURATION_MS) {
               autoCapturedRef.current = true;
@@ -162,17 +210,24 @@ export function CameraCapture() {
           } else if (m.confidence < AUTO_CAPTURE_RESET_THRESHOLD) {
             stableStartRef.current = null;
             setAutoVisible(false);
-            if (progressBarRef.current) { progressBarRef.current.style.transition = 'none'; progressBarRef.current.style.width = '0%'; }
+            if (progressBarRef.current) {
+              progressBarRef.current.style.transition = "none";
+              progressBarRef.current.style.width = "0%";
+            }
           }
         } else {
           missedFramesRef.current += 1;
           if (missedFramesRef.current > 8) {
             ctx.clearRect(0, 0, c.width, c.height);
-            lastLandmarksRef.current = null;
+            lastLandmarksRef.current  = null;
+            landmarkBufferRef.current = []; // FIX (Bug 6): clear stale buffer
             setConfidence(0);
             stableStartRef.current = null;
             setAutoVisible(false);
-            if (progressBarRef.current) { progressBarRef.current.style.transition = 'none'; progressBarRef.current.style.width = '0%'; }
+            if (progressBarRef.current) {
+              progressBarRef.current.style.transition = "none";
+              progressBarRef.current.style.width = "0%";
+            }
           }
         }
       }
@@ -183,19 +238,27 @@ export function CameraCapture() {
     detect();
   }
 
+  // FIX (Bug 6): use the averaged buffer if available, else fall back to
+  // the last single frame so manual capture still works before the buffer
+  // has filled.
+  function getBestLandmarks(): Landmark[] | null {
+    const averaged = averageLandmarks(landmarkBufferRef.current);
+    return averaged ?? lastLandmarksRef.current;
+  }
+
   function triggerAutoCapture() {
-    const landmarks = lastLandmarksRef.current;
+    const landmarks = getBestLandmarks(); // FIX (Bug 6): averaged, not single-frame
     if (!landmarks || landmarks.length < 33) return;
 
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = 0;
 
-    const m = deriveMeasurements(landmarks);
+    const m        = deriveMeasurements(landmarks);
     const skinTone = skinEstimatorRef.current.getResult();
 
     setCaptured({
-      ratios: m.ratios,
-      bodyShape: m.bodyShape,
+      ratios:     m.ratios,
+      bodyShape:  m.bodyShape,
       confidence: m.confidence,
       skinTone,
     });
@@ -270,7 +333,7 @@ export function CameraCapture() {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: "user",
-          width: { ideal: 640 },
+          width:  { ideal: 640 },
           height: { ideal: 480 },
         },
       });
@@ -321,18 +384,18 @@ export function CameraCapture() {
   }, []);
 
   function handleCapture() {
-    const landmarks = lastLandmarksRef.current;
+    const landmarks = getBestLandmarks(); // FIX (Bug 6): averaged, not single-frame
     if (!landmarks || landmarks.length < 33) return;
 
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = 0;
 
-    const m = deriveMeasurements(landmarks);
+    const m        = deriveMeasurements(landmarks);
     const skinTone = skinEstimatorRef.current.getResult();
 
     setCaptured({
-      ratios: m.ratios,
-      bodyShape: m.bodyShape,
+      ratios:     m.ratios,
+      bodyShape:  m.bodyShape,
       confidence: m.confidence,
       skinTone,
     });
@@ -343,9 +406,13 @@ export function CameraCapture() {
     setCaptured(null);
     setSaveError(null);
     skinEstimatorRef.current.reset();
+    landmarkBufferRef.current = []; // FIX (Bug 6): clear buffer on retake
     stableStartRef.current = null;
     setAutoVisible(false);
-    if (progressBarRef.current) { progressBarRef.current.style.transition = 'none'; progressBarRef.current.style.width = '0%'; }
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transition = "none";
+      progressBarRef.current.style.width = "0%";
+    }
     autoCapturedRef.current = false;
     if (!landmarkerRef.current) return;
     setState("streaming");
@@ -362,11 +429,11 @@ export function CameraCapture() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          pose_measurements: captured.ratios,
-          body_shape_class: captured.bodyShape,
+          pose_measurements:      captured.ratios,
+          body_shape_class:       captured.bodyShape,
           measurement_confidence: captured.confidence,
-          skin_tone: captured.skinTone,
-          no_image_saved: true,
+          skin_tone:              captured.skinTone,
+          no_image_saved:         true,
         }),
       });
 
@@ -499,7 +566,11 @@ export function CameraCapture() {
               </div>
               <div
                 className="mt-2 overflow-hidden"
-                style={{ maxHeight: autoVisible ? "40px" : "0px", transition: "max-height 0.15s ease", opacity: autoVisible ? 1 : 0 }}
+                style={{
+                  maxHeight: autoVisible ? "40px" : "0px",
+                  transition: "max-height 0.15s ease",
+                  opacity: autoVisible ? 1 : 0,
+                }}
               >
                 <div className="flex items-center justify-between text-xs">
                   <span ref={countdownTextRef} className="font-medium text-emerald-700">
@@ -564,12 +635,12 @@ function ReviewCard(props: {
 }) {
   const { data, saveError, saving, onSave, onRetake } = props;
   const shapeLabels: Record<string, string> = {
-    athletic: "Athletic",
-    rectangle: "Rectangle",
-    triangle: "Triangle",
+    athletic:          "Athletic",
+    rectangle:         "Rectangle",
+    triangle:          "Triangle",
     inverted_triangle: "Inverted Triangle",
-    round: "Round",
-    other: "Other",
+    round:             "Round",
+    other:             "Other",
   };
 
   return (
