@@ -7,7 +7,7 @@ const USER_COOKIE = "zmall_session";
 const ADMIN_COOKIE = "zmall_admin_session";
 
 // Routes called cross-origin by the widget loader
-const WIDGET_API_PATHS = ["/api/score", "/api/events", "/api/profile/events"];
+const WIDGET_API_PATHS = ["/api/score", "/api/events", "/api/profile/events", "/api/feedback"];
 
 function withCors(response: NextResponse, origin: string): NextResponse {
   response.headers.set("Access-Control-Allow-Origin", origin);
@@ -99,6 +99,8 @@ export const config = {
     "/api/score",
     "/api/events",
     "/api/profile/events",
+    "/api/feedback",
+    "/api/feedback/token",
     "/onboarding/camera",
     "/profile",
     "/store/signup",

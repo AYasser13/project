@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '~/server/db/client';
 
+
 const CORS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': 'https://heshammahamed.github.io',
   'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Credentials': 'true',
 };
 
 export async function OPTIONS() {
@@ -22,6 +24,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // get user from feedback token passed by widget
+    let userName: string | null = null;
+    let userEmail: string | null = null;
+    try {
+      const token = body.feedbackToken;
+      if (token) {
+        const record = await prisma.feedbackToken.findUnique({
+          where: { token },
+        });
+        if (record && !record.used && record.expiresAt > new Date()) {
+          userName  = record.userName;
+          userEmail = record.userEmail;
+          await prisma.feedbackToken.update({
+            where: { token },
+            data:  { used: true },
+          });
+        }
+      }
+    } catch {
+      /* proceed without user info */
+    }
+
     await prisma.storeFeedback.create({
       data: {
         storeId:    body.widgetId,
@@ -32,6 +56,8 @@ export async function POST(req: NextRequest) {
         fit:        body.fit,
         tags:       body.tags ?? [],
         comment:    body.comment ?? null,
+        userName:   userName,
+        userEmail:  userEmail,
       },
     });
 

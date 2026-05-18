@@ -5,6 +5,7 @@ export interface FeedbackRendererOptions {
   widgetId: string;
   itemId?: string;
   hubUrl: string;
+  feedbackToken?: string;
   onSubmitted?: () => void;
   onError?: (error: string) => void;
 }
@@ -176,14 +177,15 @@ export function renderFeedback(options: FeedbackRendererOptions): void {
   submitBtn.disabled = true;
 
   const payload: FeedbackPayload = {
-    rating,
-    fit: fit as 'yes' | 'partial' | 'no',
-    tags: [...tags],
-    comment: textarea.value.trim(),
-    timestamp: new Date().toISOString(),
-    widgetId,
-    itemId,
-  };
+  rating,
+  fit: fit as 'yes' | 'partial' | 'no',
+  tags: [...tags],
+  comment: textarea.value.trim(),
+  timestamp: new Date().toISOString(),
+  widgetId,
+  itemId,
+  feedbackToken: options.feedbackToken,
+};
 
   const result = await submitFeedback(payload, hubUrl);
 

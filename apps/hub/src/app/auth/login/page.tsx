@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@zmall/ui/button";
 import { Input } from "@zmall/ui/input";
@@ -11,6 +11,8 @@ import { AuthLayout } from "~/app/_components/auth-layout";
 
 function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get("redirect"); // store page URL
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -42,19 +44,43 @@ function LoginForm() {
         cache: "no-store",
       });
 
-
-
       if (!userRes.ok) {
         setError("Could not read user role.");
         return;
       }
 
-      const user = (await userRes.json()) as { role?: string };
-      console.log("ROLE:", user.role);
+      const user = (await userRes.json()) as { role?: string; name?: string; email?: string };
       const role = String(user.role ?? "").trim().toUpperCase();
 
+      // if came from widget on a store page, go back there with a token
+      if (redirectTo) {
+  try {
+    const tokenRes = await fetch("/api/feedback/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+    const tokenData = (await tokenRes.json()) as { token?: string };
 
-      if (user.role === "OWNER") {
+    const returnUrl = new URL(decodeURIComponent(redirectTo));
+    if (tokenData.token) {
+      returnUrl.searchParams.set("zm_feedback_token", tokenData.token);
+    }
+    window.location.href = returnUrl.toString();
+    return;
+  } catch {
+    // if URL parsing fails, redirect to default
+    if (role === "OWNER") {
+      router.push("/store/dashboard");
+    } else {
+      router.push("/profile");
+    }
+    router.refresh();
+    return;
+  }
+}
+
+      // normal login flow
+      if (role === "OWNER") {
         router.push("/store/dashboard");
       } else {
         router.push("/profile");

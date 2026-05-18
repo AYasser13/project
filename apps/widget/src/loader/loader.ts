@@ -392,31 +392,44 @@ function wireFeedbackButton(
     const btn = shadow.querySelector<HTMLButtonElement>("[data-zm-action='feedback']");
     if (!btn) return;
 
-    btn.addEventListener("click", () => {
-      // hide the button
-      btn.style.display = 'none';
+    // check if we just returned from login with a token
+    const urlParams = new URLSearchParams(window.location.search);
+    const feedbackToken = urlParams.get('zm_feedback_token');
 
-      // create a container for the feedback form inside the shadow root
+    if (feedbackToken) {
+      // came back from login — open form automatically
+      btn.style.display = 'none';
       const feedbackEl = document.createElement('div');
       shadow.appendChild(feedbackEl);
 
-      // render the full feedback form
+      // clean token from URL without reload
+      urlParams.delete('zm_feedback_token');
+      const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '') + window.location.hash;
+      window.history.replaceState({}, '', newUrl);
+
       import('../renderer/feedbackRenderer').then(({ renderFeedback }) => {
         renderFeedback({
-          container: feedbackEl,
-          widgetId: storeId,
-          itemId: payload.product_id ?? undefined,
-          hubUrl: hubUrl,
+          container:   feedbackEl,
+          widgetId:    storeId,
+          itemId:      payload.product_id ?? undefined,
+          hubUrl:      hubUrl,
+          feedbackToken: feedbackToken,
           onSubmitted: () => console.log('[widget] feedback submitted'),
-          onError: (err) => console.error('[widget] feedback error:', err),
+          onError:     (err) => console.error('[widget] feedback error:', err),
         });
       });
+      return;
+    }
+
+    btn.addEventListener("click", () => {
+      // not logged in — redirect to login with return URL
+      const returnUrl = encodeURIComponent(window.location.href);
+      window.location.href = `${hubUrl}/auth/login?redirect=${returnUrl}`;
     });
   } catch {
     /* silent */
   }
 }
-
 // Wrap everything — widget must never crash the store page
 try {
   if (document.readyState === "loading") {

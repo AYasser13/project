@@ -8,6 +8,8 @@ interface FeedbackEntry {
   fit: 'yes' | 'partial' | 'no';
   tags: string[];
   comment: string;
+  userName?: string;
+  userEmail?: string;
   widgetId: string;
   itemId?: string;
   createdAt: string;
@@ -132,6 +134,14 @@ export default function FeedbackPage() {
                   </div>
                   <div style={{ fontSize: '11px', color: '#9ca3af', textAlign: 'right' }}>
                     <div>{timeAgo(entry.createdAt)}</div>
+                    {entry.userName && (
+    <div style={{ marginTop: '2px', fontWeight: 500, color: '#6b7280' }}>
+      {entry.userName}
+    </div>
+  )}
+  {entry.userEmail && (
+    <div style={{ marginTop: '1px' }}>{entry.userEmail}</div>
+  )}
                     {entry.itemId && <div style={{ marginTop: '2px' }}>Item: {entry.itemId}</div>}
                   </div>
                 </div>
