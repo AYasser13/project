@@ -3,7 +3,7 @@ import { prisma } from '~/server/db/client';
 
 
 const CORS = {
-  'Access-Control-Allow-Origin': 'https://heshammahamed.github.io',
+  'Access-Control-Allow-Origin': 'http://localhost:8080',
   'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Access-Control-Allow-Credentials': 'true',
