@@ -100,7 +100,7 @@ export default function AnalyticsPage() {
             and shopper feedback — require the PRO plan.
           </p>
           <p className="text-center text-xs text-copper">
-            Contact your admin to upgrade.
+            Send upgrade request.
           </p>
         </div>
       </>

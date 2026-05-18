@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@zmall/ui/card";
 import { getCurrentUser } from "~/server/auth/session";
 import { prisma } from "~/server/db/client";
 import { getStoreAnalytics } from "~/server/telemetry/queries";
+import { UpgradeRequestButton } from "./_components/upgrade-request-button";
 
 export default async function StoreDashboardPage() {
   const user = await getCurrentUser();
@@ -98,10 +99,9 @@ export default async function StoreDashboardPage() {
                 )}
               </div>
               {!isPro && (
-                <p className="mt-3 text-sm text-copper">
-                  Contact your admin to upgrade to PRO for full analytics,
-                  branding removal, and more.
-                </p>
+                <div className="mt-3">
+                  <UpgradeRequestButton />
+                </div>
               )}
             </div>
           </div>
@@ -202,7 +202,7 @@ export default async function StoreDashboardPage() {
               <div className="flex h-48 flex-col items-center justify-center gap-2 text-sm text-slate">
                 <p>Score analytics require the PRO plan.</p>
                 <p className="text-xs text-copper">
-                  Contact your admin to upgrade.
+                  Send upgrade request.
                 </p>
               </div>
             ) : !analytics ||

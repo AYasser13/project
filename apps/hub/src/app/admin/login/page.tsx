@@ -79,6 +79,7 @@ export default function AdminLoginPage() {
             label="Email"
             type="email"
             value={email}
+            className="border-red-200"
             onChange={(e) => setEmail(e.target.value)}
             required
           />
@@ -86,6 +87,7 @@ export default function AdminLoginPage() {
             label="Password"
             type="password"
             value={password}
+            className="border-red-200"
             onChange={(e) => setPassword(e.target.value)}
             required
           />
@@ -97,7 +99,7 @@ export default function AdminLoginPage() {
             <p className="text-sm text-green-600">{initMsg}</p>
           )}
 
-          <Button type="submit" variant="primary" disabled={loading}>
+          <Button className="bg-red-700 hover:bg-red-800" type="submit" variant="primary" disabled={loading}>
             {loading ? "Signing in..." : "Sign in"}
           </Button>
         </form>
@@ -123,6 +125,7 @@ export default function AdminLoginPage() {
           Admin access is restricted to registered admin accounts only.
         </p>
       </div>
+      
     </div>
   );
 }

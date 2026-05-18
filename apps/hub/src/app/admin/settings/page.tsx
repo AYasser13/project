@@ -232,7 +232,7 @@ export default function AdminSettingsPage() {
               />
               {error && <p className="text-sm text-red-600">{error}</p>}
               {success && <p className="text-sm text-green-600">{success}</p>}
-              <Button type="submit" variant="primary" size="sm">
+              <Button type="submit" className="hover:bg-red-800 bg-red-700" variant="primary" size="sm">
                 Add Admin
               </Button>
               <p className="text-xs text-gray-400">

@@ -163,7 +163,7 @@ function AnalyticsIcon({ className }: { className?: string }) {
 }
 
 function SettingsIcon({ className }: { className?: string }) {
-  return (
+ return (
     <svg
       className={className}
       viewBox="0 0 16 16"
@@ -171,8 +171,11 @@ function SettingsIcon({ className }: { className?: string }) {
       stroke="currentColor"
       strokeWidth="1.5"
     >
-      <circle cx="8" cy="8" r="2.5" />
-      <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5L13 13M3 13l1.5-1.5M11.5 4.5L13 3" />
+      <path
+        d="M6.5 1.5h3l.5 1.5a4.5 4.5 0 0 1 1.1.65l1.55-.4 1.5 2.6-1.2 1.1a4.6 4.6 0 0 1 0 1.1l1.2 1.1-1.5 2.6-1.55-.4A4.5 4.5 0 0 1 10 12l-.5 1.5h-3L6 12a4.5 4.5 0 0 1-1.1-.65l-1.55.4-1.5-2.6 1.2-1.1a4.6 4.6 0 0 1 0-1.1l-1.2-1.1 1.5-2.6 1.55.4A4.5 4.5 0 0 1 6 3.5Z"
+        strokeLinejoin="round"
+      />
+      <circle cx="8" cy="7.5" r="2" />
     </svg>
-  );
+ )
 }

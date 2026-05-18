@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminLayout } from "~/app/admin/_components/admin-layout";
 
 interface FeedbackEntry {
   id: string;
@@ -61,11 +62,12 @@ export default function FeedbackPage() {
   }
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '860px', margin: '0 auto', fontFamily: 'system-ui, sans-serif' }}>
+    <AdminLayout>
+    <div style={{ maxWidth: '1220px', margin: '0 auto', fontFamily: 'inter' }}>
 
       {/* Header */}
       <div style={{ marginBottom: '1.5rem' }}>
-        <h1 style={{ fontSize: '20px', fontWeight: 600, margin: 0 }}>Feedback</h1>
+        <h1 style={{ fontSize: '24px', fontWeight: 700, margin: 0 }}>Feedback</h1>
         <p style={{ fontSize: '13px', color: '#6b7280', margin: '4px 0 0' }}>
           Widget fit feedback from shoppers
         </p>
@@ -167,5 +169,6 @@ export default function FeedbackPage() {
         </div>
       )}
     </div>
+    </AdminLayout>
   );
 }

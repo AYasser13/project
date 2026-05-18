@@ -65,6 +65,7 @@ model Store {
 
   domains             StoreDomain[]
   integrationSettings StoreIntegrationSettings?
+  upgradeRequests     UpgradeRequest[]
 
   @@map("stores")
 }
@@ -202,6 +203,8 @@ model StoreFeedback {
   fit          String
   tags         String[]
   comment      String?
+  notes        String?
+  fitResult    String?  @map("fit_result")
   userName     String?  @map("user_name")
   userEmail    String?  @map("user_email")
   scoreHelpful Boolean? @map("score_helpful")
@@ -239,17 +242,4 @@ model AuditLog {
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@map("audit_logs")
-}
-/////////////////////
-model FeedbackToken {
-  id        String   @id @default(cuid())
-  token     String   @unique
-  userId    String   @map("user_id")
-  userName  String   @map("user_name")
-  userEmail String   @map("user_email")
-  expiresAt DateTime @map("expires_at")
-  used      Boolean  @default(false)
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@map("feedback_tokens")
 }

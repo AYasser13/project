@@ -282,7 +282,7 @@ export default function IntegrationPage() {
         </Card>
 
         {/* URL patterns / selectors */}
-        <Card>
+        {/* <Card>
           <CardHeader>
             <CardTitle>URL Patterns &amp; Selectors</CardTitle>
           </CardHeader>
@@ -346,7 +346,7 @@ export default function IntegrationPage() {
               </div>
             </form>
           </CardContent>
-        </Card>
+        </Card> */}
       </div>
     </>
   );

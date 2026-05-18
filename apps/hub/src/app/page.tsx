@@ -285,6 +285,8 @@ function PricingSection() {
         "Basic scoring",
         "Email support",
       ],
+      btnName:"Get Started",
+      btnLink:"/store/signup",
     },
     {
       name: "Growth",
@@ -297,6 +299,8 @@ function PricingSection() {
         "Custom widget theme",
       ],
       highlight: true,
+      btnName:"Get Started",
+      btnLink:"/store/signup",
     },
     {
       name: "Enterprise",
@@ -308,11 +312,14 @@ function PricingSection() {
         "SLA & custom integration",
         "White-label option",
       ],
+      btnName:"Coming Soon...",
+      btnLink:"/soon",
     },
   ];
 
+
   return (
-    <section className="border-t border-sand bg-ivory py-24">
+    <section className="border-t border-sand bg-ivory py-24" >
       <div className="mx-auto max-w-7xl px-6">
         <h2 className="text-center font-display text-3xl font-bold text-navy">
           Simple, transparent pricing
@@ -352,12 +359,12 @@ function PricingSection() {
                   ))}
                 </ul>
                 <div className="pt-4">
-                  <Link href="/store/signup" className="w-full">
+                  <Link href={t.btnLink} className="w-full">
                     <Button
                       variant={t.highlight ? "primary" : "secondary"}
                       className="w-full"
                     >
-                      Get started
+                      {t.btnName}
                     </Button>
                   </Link>
                 </div>
