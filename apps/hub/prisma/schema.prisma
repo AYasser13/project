@@ -243,3 +243,12 @@ model AuditLog {
 
   @@map("audit_logs")
 }
+
+model UpgradeRequest {
+  id        String   @id @default(cuid())
+  storeId   String   @map("store_id")
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("upgrade_requests")
+}
