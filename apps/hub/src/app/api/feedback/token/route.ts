@@ -1,19 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { getCurrentUser } from '~/server/auth/session';
 import { prisma } from '~/server/db/client';
 
-const CORS = {
-  'Access-Control-Allow-Origin': 'https://heshammahamed.github.io',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Credentials': 'true',
-};
+// CORS is handled by middleware (withCors) for all /api/feedback/* paths.
+// This endpoint is called same-origin from the login page after successful
+// authentication — no CORS headers are needed here.
 
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: CORS });
-}
-
-export async function POST(_req: NextRequest) {
+export async function POST() {
   try {
     let user: Awaited<ReturnType<typeof getCurrentUser>> | null = null;
 
@@ -26,29 +19,28 @@ export async function POST(_req: NextRequest) {
     if (!user) {
       return NextResponse.json(
         { error: 'Not authenticated' },
-        { status: 401, headers: CORS }
+        { status: 401 }
       );
     }
 
-    // store a short-lived token in DB tied to the user
     const token = crypto.randomUUID();
 
     await prisma.feedbackToken.create({
       data: {
         token,
-        userId: user.id,
-        userName: user.name,
+        userId:    user.id,
+        userName:  user.name,
         userEmail: user.email,
         expiresAt: new Date(Date.now() + 10 * 60 * 1000), // 10 minutes
       },
     });
 
-    return NextResponse.json({ token }, { headers: CORS });
+    return NextResponse.json({ token });
   } catch (err) {
     console.error('[feedback/token]', err);
     return NextResponse.json(
       { error: 'Server error' },
-      { status: 500, headers: CORS }
+      { status: 500 }
     );
   }
 }

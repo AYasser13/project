@@ -1,17 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '~/server/db/client';
 
-
-const CORS = {
-  'Access-Control-Allow-Origin': 'http://localhost:8080',
-  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Credentials': 'true',
-};
-
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: CORS });
-}
+// CORS is handled by middleware (withCors) for all /api/feedback/* paths.
+// Route handlers must not set Access-Control-Allow-Origin themselves — doing so
+// overrides the middleware's dynamic origin reflection and breaks cross-origin
+// requests from any origin other than the hardcoded one.
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,7 +13,7 @@ export async function POST(req: NextRequest) {
     if (!body.rating || !body.fit || !body.widgetId) {
       return NextResponse.json(
         { ok: false, error: 'Missing required fields' },
-        { status: 400, headers: CORS }
+        { status: 400 }
       );
     }
 
@@ -61,12 +54,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ ok: true }, { headers: CORS });
+    return NextResponse.json({ ok: true });
   } catch (err) {
     console.error('[feedback] POST error:', err);
     return NextResponse.json(
       { ok: false, error: 'Internal server error' },
-      { status: 500, headers: CORS }
+      { status: 500 }
     );
   }
 }
@@ -78,12 +71,12 @@ export async function GET() {
       take: 200,
     });
 
-    return NextResponse.json({ ok: true, entries }, { headers: CORS });
+    return NextResponse.json({ ok: true, entries });
   } catch (err) {
     console.error('[feedback] GET error:', err);
     return NextResponse.json(
       { ok: false, error: 'Internal server error' },
-      { status: 500, headers: CORS }
+      { status: 500 }
     );
   }
 }

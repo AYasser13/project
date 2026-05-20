@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -16,6 +16,47 @@ function LoginForm() {
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // True while we check if the user is already authenticated on mount.
+  // Prevents the login form from flashing before the auto-redirect fires.
+  const [checking, setChecking] = useState(!!redirectTo);
+
+  // If the user is already authenticated and arrived here from a widget
+  // feedback-button redirect, skip the form entirely: generate a token and
+  // send them straight back to the store page with it in the URL.
+  useEffect(() => {
+    if (!redirectTo) return;
+
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (data: { user?: { id?: string } } | null) => {
+        if (!data?.user?.id) {
+          setChecking(false);
+          return;
+        }
+
+        try {
+          const tokenRes = await fetch("/api/feedback/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          });
+          const tokenData = (await tokenRes.json()) as { token?: string };
+
+          const returnUrl = new URL(decodeURIComponent(redirectTo));
+          if (tokenData.token) {
+            returnUrl.searchParams.set("zm_feedback_token", tokenData.token);
+          }
+          window.location.href = returnUrl.toString();
+        } catch {
+          // URL parse failed or token call failed — redirect without token
+          try {
+            window.location.href = decodeURIComponent(redirectTo);
+          } catch {
+            setChecking(false);
+          }
+        }
+      })
+      .catch(() => setChecking(false));
+  }, [redirectTo]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -92,6 +133,10 @@ function LoginForm() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (checking) {
+    return null;
   }
 
   return (
