@@ -47,12 +47,11 @@ function LoginForm() {
           }
           window.location.href = returnUrl.toString();
         } catch {
-          // URL parse failed or token call failed — redirect without token
-          try {
-            window.location.href = decodeURIComponent(redirectTo);
-          } catch {
-            setChecking(false);
-          }
+          // Token fetch or URL parsing failed. Go back to the store without a token
+          // rather than showing the login form to an already-authenticated user
+          // (which would cause the feedback loop to continue).
+          // redirectTo is already decoded by searchParams.get(); no further decoding needed.
+          window.location.href = redirectTo;
         }
       })
       .catch(() => setChecking(false));
@@ -109,13 +108,10 @@ function LoginForm() {
     window.location.href = returnUrl.toString();
     return;
   } catch {
-    // if URL parsing fails, redirect to default
-    if (role === "OWNER") {
-      router.push("/store/dashboard");
-    } else {
-      router.push("/profile");
-    }
-    router.refresh();
+    // Token fetch or URL parsing failed. Redirect back to the store page without a
+    // feedback token rather than sending the user to the hub (which causes the loop).
+    // redirectTo is already URL-decoded by searchParams.get(); no further decoding needed.
+    window.location.href = redirectTo;
     return;
   }
 }
@@ -176,7 +172,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <AuthLayout
-      heading="Welcome back"
+      heading="Sign in"
       subheading="Sign in to your Z-Mall account."
     >
       <Suspense fallback={null}>

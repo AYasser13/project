@@ -11,8 +11,8 @@ interface FeedbackEntry {
   comment: string;
   userName?: string;
   userEmail?: string;
-  widgetId: string;
-  itemId?: string;
+  storeId: string;
+  productId?: string;
   createdAt: string;
 }
 
@@ -144,7 +144,7 @@ export default function FeedbackPage() {
   {entry.userEmail && (
     <div style={{ marginTop: '1px' }}>{entry.userEmail}</div>
   )}
-                    {entry.itemId && <div style={{ marginTop: '2px' }}>Item: {entry.itemId}</div>}
+                    {entry.productId && <div style={{ marginTop: '2px' }}>Item: {entry.productId}</div>}
                   </div>
                 </div>
 

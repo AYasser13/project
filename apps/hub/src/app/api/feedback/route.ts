@@ -54,6 +54,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    console.log('[feedback] submitted', {
+      storeId: body.widgetId as string,
+      userName,
+      userEmail,
+    });
+
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error('[feedback] POST error:', err);
