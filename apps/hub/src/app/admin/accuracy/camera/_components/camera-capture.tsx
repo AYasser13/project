@@ -40,6 +40,28 @@ interface CapturedData {
   skinTone: SkinToneResult | null;
 }
 
+// Trimmed-mean average across a buffer of landmark frames.
+// Sorts each coordinate independently and discards the noisiest 15% from both
+// ends before averaging — a simple, deterministic outlier-rejection strategy.
+function averageLandmarks(buffer: Landmark[][]): Landmark[] {
+  const n   = buffer.length;
+  const num = buffer[0]!.length;
+  const trim = Math.max(1, Math.floor(n * 0.15));
+
+  return Array.from({ length: num }, (_, i) => {
+    const xs = buffer.map(f => f[i]?.x ?? 0).sort((a, b) => a - b);
+    const ys = buffer.map(f => f[i]?.y ?? 0).sort((a, b) => a - b);
+    const txs = xs.slice(trim, n - trim);
+    const tys = ys.slice(trim, n - trim);
+    const avgVis = buffer.reduce((s, f) => s + (f[i]?.visibility ?? 0), 0) / n;
+    return {
+      x: txs.reduce((s, v) => s + v, 0) / txs.length,
+      y: tys.reduce((s, v) => s + v, 0) / tys.length,
+      visibility: avgVis,
+    };
+  });
+}
+
 export function CameraCapture() {
   const router = useRouter();
 
@@ -51,6 +73,14 @@ export function CameraCapture() {
   const rafRef = useRef<number>(0);
   const lastLandmarksRef = useRef<Landmark[] | null>(null);
   const skinEstimatorRef = useRef(createSkinToneEstimator(5));
+  // Multi-frame averaging: collect up to BUFFER_SIZE high-confidence frames
+  // so that capture uses a trimmed mean rather than a single noisy frame.
+  const BUFFER_SIZE       = 45;   // ~1.5 s at 30 fps
+  const BUFFER_MIN_CONF   = 0.65; // only buffer frames above this confidence
+  const BUFFER_MIN_FRAMES = 10;   // minimum frames needed to prefer averaged result
+  const landmarkBufferRef = useRef<Landmark[][]>([]);
+  // Actual canvas/video dimensions — updated each detection frame, used at capture
+  const imgDimsRef = useRef({ w: 640, h: 480 });
 
   const [state, setState] = useState<CameraState>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +133,7 @@ export function CameraCapture() {
     if (progressBarRef.current) { progressBarRef.current.style.transition = 'none'; progressBarRef.current.style.width = '0%'; }
     autoCapturedRef.current = false;
     missedFramesRef.current = 0;
+    landmarkBufferRef.current = [];
 
     let lastTs = -1;
     const detect = () => {
@@ -116,6 +147,7 @@ export function CameraCapture() {
 
       if (c.width !== v.videoWidth) c.width = v.videoWidth;
       if (c.height !== v.videoHeight) c.height = v.videoHeight;
+      imgDimsRef.current = { w: c.width, h: c.height };
 
       const now = performance.now();
       if (now <= lastTs) {
@@ -132,8 +164,15 @@ export function CameraCapture() {
           missedFramesRef.current = 0;
           lastLandmarksRef.current = lms;
           drawSkeleton(ctx, lms, c.width, c.height);
-          const m = deriveMeasurements(lms);
+          const m = deriveMeasurements(lms, c.width, c.height);
           setConfidence(m.confidence);
+          // Only buffer valid, high-confidence frames for stable averaging at capture time
+          if (m.valid && m.confidence >= BUFFER_MIN_CONF) {
+            landmarkBufferRef.current.push([...lms]);
+            if (landmarkBufferRef.current.length > BUFFER_SIZE) {
+              landmarkBufferRef.current.shift();
+            }
+          }
           if (m.confidence >= 0.4) {
             skinEstimatorRef.current.sample(v, lms);
           }
@@ -185,13 +224,17 @@ export function CameraCapture() {
   }
 
   function triggerAutoCapture() {
-    const landmarks = lastLandmarksRef.current;
-    if (!landmarks || landmarks.length < 33) return;
-
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = 0;
 
-    const m = deriveMeasurements(landmarks);
+    const buf = landmarkBufferRef.current;
+    const landmarks = buf.length >= BUFFER_MIN_FRAMES
+      ? averageLandmarks(buf)
+      : lastLandmarksRef.current;
+    if (!landmarks || landmarks.length < 33) return;
+
+    const { w, h } = imgDimsRef.current;
+    const m = deriveMeasurements(landmarks, w, h);
     const skinTone = skinEstimatorRef.current.getResult();
 
     setCaptured({
@@ -322,13 +365,17 @@ export function CameraCapture() {
   }, []);
 
   function handleCapture() {
-    const landmarks = lastLandmarksRef.current;
-    if (!landmarks || landmarks.length < 33) return;
-
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = 0;
 
-    const m = deriveMeasurements(landmarks);
+    const buf = landmarkBufferRef.current;
+    const landmarks = buf.length >= BUFFER_MIN_FRAMES
+      ? averageLandmarks(buf)
+      : lastLandmarksRef.current;
+    if (!landmarks || landmarks.length < 33) return;
+
+    const { w, h } = imgDimsRef.current;
+    const m = deriveMeasurements(landmarks, w, h);
     const skinTone = skinEstimatorRef.current.getResult();
 
     setCaptured({
@@ -344,6 +391,7 @@ export function CameraCapture() {
     setCaptured(null);
     setSaveError(null);
     skinEstimatorRef.current.reset();
+    landmarkBufferRef.current = [];
     stableStartRef.current = null;
     setAutoVisible(false);
     if (progressBarRef.current) { progressBarRef.current.style.transition = 'none'; progressBarRef.current.style.width = '0%'; }
