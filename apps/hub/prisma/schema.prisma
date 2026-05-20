@@ -252,3 +252,17 @@ model UpgradeRequest {
 
   @@map("upgrade_requests")
 }
+
+model FeedbackToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String   @map("user_id")
+  userName  String?  @map("user_name")
+  userEmail String?  @map("user_email")
+  expiresAt DateTime @map("expires_at")
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("feedback_tokens")
+}
