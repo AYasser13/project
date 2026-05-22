@@ -136,9 +136,23 @@ export function deriveMeasurements(
   const bodyScale   = noseToAnkle > 0 ? noseToAnkle * 1.14 : 1;
 
   // ── Widths ────────────────────────────────────────────────────────────────
+  //
+  // MediaPipe shoulder landmarks (11, 12) sit at the acromion / shoulder joint
+  // centre. The bi-acromial distance they yield is narrower than the actual
+  // shoulder width used in garment sizing by ~15%, because the deltoids extend
+  // laterally past the joint centre. Multiplying by 1.15 maps the joint-to-
+  // joint distance onto the body-surface width that ground-truth tape
+  // measurements capture.
+  //
+  // Similarly, hip landmarks (23, 24) sit at the femoral joint centres. The
+  // bi-iliac/hip-joint distance is narrower than the maximum hip width used
+  // for garment sizing (taken at the widest part of the buttocks) by ~25%.
+  // Multiplying by 1.25 reconciles the two. The factor is slightly larger for
+  // hip than shoulder because the soft-tissue offset around the gluteal region
+  // is larger than the deltoid offset around the shoulder joint.
 
-  const shoulderWidth = d(lShoulder, rShoulder);
-  const hipWidth      = d(lHip, rHip) || 1;
+  const shoulderWidth = d(lShoulder, rShoulder) * 1.15;
+  const hipWidth      = (d(lHip, rHip) * 1.25) || 1;
 
   // Waist estimated at 40% up from hip toward shoulder (anatomical position).
   // The previous code had the blend weights right but mixed up the y-component
